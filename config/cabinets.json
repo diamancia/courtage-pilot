@@ -1,0 +1,150 @@
+{
+  "_meta": {
+    "source_reference": "Structure objectifs inspirée de Repartition_objectif_2021 (branches) + Outil_8/8bis (ventilation devis/affaires nouvelles, hebdo)",
+    "note": "Objectifs 2026 simulés - a remplacer par les vrais chiffres du reseau des que disponibles"
+  },
+  "cabinets": [
+    {
+      "code": "9767",
+      "nom": "Zekri Narjis",
+      "type": "demarcheur",
+      "ville": "Rabat",
+      "email": "narjiszekri@gmail.com",
+      "telephone": "06 61 40 03 79",
+      "segment": "junior",
+      "branches_actives": ["auto", "dommage", "personne"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 180, "affaires_nouvelles": 60 },
+        "dommage": { "devis": 90, "affaires_nouvelles": 25 },
+        "personne": { "devis": 40, "affaires_nouvelles": 12 }
+      }
+    },
+    {
+      "code": "99687",
+      "nom": "Karim Chekrouni",
+      "type": "demarcheur",
+      "ville": "Oujda",
+      "email": "karim.chekrouni@yahoo.fr",
+      "telephone": "06 70 41 08 62",
+      "segment": "junior",
+      "branches_actives": ["auto", "dommage"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 150, "affaires_nouvelles": 50 },
+        "dommage": { "devis": 60, "affaires_nouvelles": 18 }
+      }
+    },
+    {
+      "code": "99682",
+      "nom": "Mountassil Dira",
+      "type": "demarcheur",
+      "ville": "Driouch",
+      "email": "mountassildira@gmail.com",
+      "telephone": "06 61 29 49 21",
+      "segment": "junior",
+      "branches_actives": ["auto"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 120, "affaires_nouvelles": 40 }
+      }
+    },
+    {
+      "code": "99678",
+      "nom": "Mohamed Suaaidi",
+      "type": "demarcheur",
+      "ville": "Tanger",
+      "email": "m.suaaidi1@gmail.com",
+      "telephone": "06 59 60 46 19",
+      "segment": "confirme",
+      "branches_actives": ["auto", "dommage", "personne"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 220, "affaires_nouvelles": 75 },
+        "dommage": { "devis": 110, "affaires_nouvelles": 32 },
+        "personne": { "devis": 55, "affaires_nouvelles": 16 }
+      }
+    },
+    {
+      "code": "99649",
+      "nom": "Tarik El Kadiri",
+      "type": "demarcheur",
+      "ville": "Nador",
+      "email": "elkadiri13@gmail.com",
+      "telephone": "06 82 84 56 49",
+      "segment": "junior",
+      "branches_actives": ["auto", "dommage"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 160, "affaires_nouvelles": 55 },
+        "dommage": { "devis": 70, "affaires_nouvelles": 20 }
+      }
+    },
+    {
+      "code": "99666",
+      "nom": "Mohamed Nazih",
+      "type": "demarcheur",
+      "ville": "Marrakech",
+      "email": "naz.med66@hotmail.com",
+      "telephone": "06 10 16 38 13",
+      "segment": "confirme",
+      "branches_actives": ["auto", "dommage", "personne"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 200, "affaires_nouvelles": 68 },
+        "dommage": { "devis": 95, "affaires_nouvelles": 28 },
+        "personne": { "devis": 48, "affaires_nouvelles": 14 }
+      }
+    },
+    {
+      "code": "99643",
+      "nom": "Faouzi Ezarragui",
+      "type": "demarcheur",
+      "ville": "Oujda",
+      "email": "faouziezarragui@gmail.com",
+      "telephone": "06 67 31 27 74",
+      "segment": "junior",
+      "branches_actives": ["auto"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 130, "affaires_nouvelles": 42 }
+      }
+    },
+    {
+      "code": "en_cours_jabar",
+      "nom": "Soukaina Jabar",
+      "type": "demarcheur",
+      "ville": "Casablanca",
+      "email": "soukainajabar001@gmail.com",
+      "telephone": "06 64 03 37 33",
+      "segment": "junior",
+      "branches_actives": ["auto", "dommage"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 140, "affaires_nouvelles": 45 },
+        "dommage": { "devis": 65, "affaires_nouvelles": 19 }
+      }
+    },
+    {
+      "code": "99684",
+      "nom": "Salim Semlali",
+      "type": "demarcheur",
+      "ville": "Marrakech",
+      "email": "salim.semlali@gmail.com",
+      "telephone": "06 49 90 66 95",
+      "segment": "confirme",
+      "branches_actives": ["auto", "dommage", "personne"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 210, "affaires_nouvelles": 70 },
+        "dommage": { "devis": 100, "affaires_nouvelles": 30 },
+        "personne": { "devis": 50, "affaires_nouvelles": 15 }
+      }
+    },
+    {
+      "code": "99679",
+      "nom": "Diae Amouri",
+      "type": "demarcheur",
+      "ville": "Nador",
+      "email": "amouridiae@gmail.com",
+      "telephone": "06 29 35 21 61",
+      "segment": "junior",
+      "branches_actives": ["auto", "dommage"],
+      "objectifs_annuels_2026": {
+        "auto": { "devis": 145, "affaires_nouvelles": 48 },
+        "dommage": { "devis": 60, "affaires_nouvelles": 17 }
+      }
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "_meta": {
+    "source": "Colonne SERVICE du 'Repertoire telephonique Compagnie.xlsx' + precisions porteur (2026-07-02). Branches validees ; produits SKU extensibles (le porteur en ajoute au fil de l'eau en mode pilote).",
+    "usage": "sous_type de classification + cle de routage (RoutingRule) + axe d'analyse conversion (Conversion.produit).",
+    "extensible": true
+  },
+  "branches": {
+    "auto": {
+      "label": "Automobile",
+      "services": ["PRODUCTION AUTO", "SINISTRES AUTO"],
+      "produits": [
+        { "code": "auto_mono", "label": "Auto Mono" },
+        { "code": "flotte_auto", "label": "Flotte Auto" }
+      ]
+    },
+    "at": {
+      "label": "Accident du Travail",
+      "services": ["PRODUCTION AT / RC / RD", "SINISTRES AT"],
+      "produits": [{ "code": "at", "label": "AT" }]
+    },
+    "rc": {
+      "label": "Responsabilite Civile",
+      "services": ["PRODUCTION AT / RC / RD"],
+      "produits": [
+        { "code": "rc_entreprise", "label": "RC Entreprise" },
+        { "code": "rc_pro", "label": "RC Professionnelle" }
+      ]
+    },
+    "risques_divers": {
+      "label": "Risques Divers (RD)",
+      "services": ["PRODUCTION AT / RC / RD"],
+      "produits": [
+        { "code": "rd_mono", "label": "RD Mono" },
+        { "code": "mrp", "label": "Multirisque Professionnelle" },
+        { "code": "mrh", "label": "Multirisque Habitation" }
+      ]
+    },
+    "incendie_rt": {
+      "label": "Incendie et Risques Techniques",
+      "services": ["PRODUCTION INCENDIE ET RT", "SINISTRES INCENDIES et RT"],
+      "produits": [
+        { "code": "incendie", "label": "Incendie" },
+        { "code": "rt", "label": "Risques Techniques" }
+      ]
+    },
+    "sante": {
+      "label": "Sante / Maladie",
+      "services": ["Production Sante", "SINISTRES MALADIES"],
+      "produits": [{ "code": "maladie", "label": "Maladie" }]
+    },
+    "transport": {
+      "label": "Transport (Maritime, Ferroviaire, Aerien)",
+      "services": ["MARITIME"],
+      "produits": [
+        { "code": "transport_maritime", "label": "Maritime" },
+        { "code": "transport_ferroviaire", "label": "Ferroviaire" },
+        { "code": "transport_aerien", "label": "Aerien" }
+      ]
+    },
+    "constructions": {
+      "label": "Risques Construction",
+      "services": ["RISQUES / CONSTRUCTIONS"],
+      "produits": [
+        { "code": "rc_decennale", "label": "RC Decennale" },
+        { "code": "trc", "label": "Tous Risques Chantier (TRC)" },
+        { "code": "autres_construction", "label": "Autres risques lies a la construction" }
+      ]
+    },
+    "vie_epargne": {
+      "label": "Vie / Epargne",
+      "services": [],
+      "produits": [
+        { "code": "epargne_retraite", "label": "Epargne Retraite" },
+        { "code": "epargne_education", "label": "Epargne Education" },
+        { "code": "capitalisation", "label": "Capitalisation" }
+      ],
+      "note": "Pas de service dedie dans le repertoire ; branche confirmee par le porteur (produits d'epargne/vie)."
+    }
+  },
+  "reclamation_origines": ["client", "reseau"],
+  "conversion_types": [
+    { "code": "nouveau_client", "label": "Nouveau client (un ou plusieurs produits)" },
+    { "code": "cross_sell", "label": "Client existant equipe en plus" }
+  ]
+}

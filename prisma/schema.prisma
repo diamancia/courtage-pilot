@@ -1,0 +1,439 @@
+// courtage-pilot — schema Prisma multi-tenant
+// Toute table metier porte tenant_id, non-null, index compose systematique.
+//
+// Hierarchie (decision 2026-07-02) :
+//   Direction (= tenant, modele Client) supervise des Cabinets
+//     -> Cabinet a des Equipes (pilotees par un responsable)
+//        -> Equipe a des Agents (User)
+//   Objectifs affectables a chaque niveau, KPI de la prospection a la fidelisation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =========================================================================
+// TENANT & ORGANISATION
+// =========================================================================
+
+/// Tenant racine = la Direction qui achete/utilise le SaaS et supervise les cabinets.
+model Client {
+  id               String   @id @default(uuid())
+  codeUnique       String   @unique
+  raisonSociale    String
+  plan             String   @default("pilote")
+  quotaEmailsMois  Int      @default(1000)
+  statut           String   @default("actif")
+  createdAt        DateTime @default(now())
+
+  users               User[]
+  cabinets            Cabinet[]
+  equipes             Equipe[]
+  emailsTraites       EmailTraite[]
+  affaires            Affaire[]
+  kpiSnapshots        KpiSnapshot[]
+  actionsCommerciales ActionCommerciale[]
+  leads               Lead[]
+  relances            Relance[]
+  rdvs                Rdv[]
+  conversions         Conversion[]
+  departements        Departement[]
+  destinataires       Destinataire[]
+  routingRules        RoutingRule[]
+  gestesCommerciaux   GesteCommercial[]
+  objectifs           Objectif[]
+  activityLogs        ActivityLog[]
+  reponsesAuto        ReponseAuto[]
+}
+
+model User {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  email               String
+  // Roles : admin | manager | agent | directeur_commercial | superviseur
+  role                String   @default("agent")
+  cabinetId           String?
+  equipeId            String?
+  googleOauthTokenRef String?
+  createdAt           DateTime @default(now())
+
+  tenant           Client    @relation(fields: [tenantId], references: [id])
+  cabinet          Cabinet?  @relation(fields: [cabinetId], references: [id])
+  equipe           Equipe?   @relation("EquipeMembres", fields: [equipeId], references: [id])
+  equipesPilotees  Equipe[]  @relation("EquipeResponsable")
+  leadsPossedes    Lead[]
+  activityLogs     ActivityLog[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@index([tenantId, cabinetId])
+}
+
+model Cabinet {
+  id               String   @id @default(uuid())
+  tenantId         String
+  code             String
+  nom              String
+  type             String   // "agent" | "courtier" | "demarcheur"
+  ville            String?
+  email            String?
+  telephone        String?
+  segment          String?  // lien vers modele animation commerciale
+  branchesActives  String[] @default([])
+
+  tenant              Client              @relation(fields: [tenantId], references: [id])
+  equipes             Equipe[]
+  users               User[]
+  emailsTraites       EmailTraite[]
+  affaires            Affaire[]
+  kpiSnapshots        KpiSnapshot[]
+  actionsCommerciales ActionCommerciale[]
+  leads               Lead[]
+  gestesCommerciaux   GesteCommercial[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+/// Equipe rattachee a un cabinet, pilotee par un responsable (User).
+model Equipe {
+  id             String   @id @default(uuid())
+  tenantId       String
+  cabinetId      String
+  nom            String
+  responsableId  String?
+  createdAt      DateTime @default(now())
+
+  tenant       Client  @relation(fields: [tenantId], references: [id])
+  cabinet      Cabinet @relation(fields: [cabinetId], references: [id])
+  responsable  User?   @relation("EquipeResponsable", fields: [responsableId], references: [id])
+  membres      User[]  @relation("EquipeMembres")
+  leads        Lead[]
+
+  @@unique([tenantId, cabinetId, nom])
+  @@index([tenantId, cabinetId])
+}
+
+// =========================================================================
+// MAILS : qualification, routage, reponse auto
+// =========================================================================
+
+model EmailTraite {
+  id              String   @id @default(uuid())
+  tenantId        String
+  gmailMessageId  String
+  cabinetId       String?
+  typeClassifie   String   // 7 types + non_identifie
+  confiance       Float?
+  statut          String   @default("traite") // traite | pending_review
+  dataExtraite    Json?
+  emailEnvoyeLe   DateTime?
+  createdAt       DateTime @default(now())
+
+  tenant          Client       @relation(fields: [tenantId], references: [id])
+  cabinet         Cabinet?     @relation(fields: [cabinetId], references: [id])
+  reponsesAuto    ReponseAuto[]
+
+  @@unique([tenantId, gmailMessageId])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, statut])
+}
+
+model Affaire {
+  id              String   @id @default(uuid())
+  tenantId        String
+  cabinetId       String
+  type            String   // reclamation | sinistre | souscription
+  sousType        String?  // produit : auto_mono | flotte_auto | at | mrp | mrh | maladie ...
+  origine         String?  // pour reclamation : "client" | "reseau"
+  responsableId   String?
+  statut          String   @default("ouvert")
+  emailEnvoyeLe   DateTime?
+  createdAt       DateTime @default(now())
+
+  tenant          Client   @relation(fields: [tenantId], references: [id])
+  cabinet         Cabinet  @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, statut])
+  @@index([tenantId, cabinetId])
+}
+
+/// Reponse generee par l'IA a un mail entrant. Validation humaine avant envoi.
+model ReponseAuto {
+  id             String   @id @default(uuid())
+  tenantId       String
+  emailTraiteId  String
+  contenu        String
+  // brouillon | valide | envoye | rejete
+  statut         String   @default("brouillon")
+  validePar      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant       Client      @relation(fields: [tenantId], references: [id])
+  emailTraite  EmailTraite @relation(fields: [emailTraiteId], references: [id])
+
+  @@index([tenantId, statut])
+  @@index([tenantId, emailTraiteId])
+}
+
+// =========================================================================
+// ROUTAGE PAR RISQUE (editable en DB, remplace routing_matrix.json)
+// =========================================================================
+
+/// Departement destinataire (ex: SINISTRES AUTO). Editable sans redeploiement.
+model Departement {
+  id         String   @id @default(uuid())
+  tenantId   String
+  code       String
+  nom        String
+  actif      Boolean  @default(true)
+
+  tenant         Client         @relation(fields: [tenantId], references: [id])
+  destinataires  Destinataire[]
+  routingRules   RoutingRule[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+/// Personne nommee rattachee a un departement (les noms changent -> DB, pas hardcode).
+model Destinataire {
+  id             String   @id @default(uuid())
+  tenantId       String
+  departementId  String
+  nom            String
+  email          String
+  actif          Boolean  @default(true)
+
+  tenant       Client      @relation(fields: [tenantId], references: [id])
+  departement  Departement @relation(fields: [departementId], references: [id])
+
+  @@index([tenantId, departementId])
+}
+
+/// Regle de routage (type, sous_type) -> departement + SLA. Remplace le fichier JSON.
+model RoutingRule {
+  id               String   @id @default(uuid())
+  tenantId         String
+  type             String   // 7 types metier
+  sousType         String   @default("defaut")
+  departementId    String
+  delaiCibleJours  Int?
+  actif            Boolean  @default(true)
+
+  tenant       Client      @relation(fields: [tenantId], references: [id])
+  departement  Departement @relation(fields: [departementId], references: [id])
+
+  @@unique([tenantId, type, sousType])
+  @@index([tenantId, type])
+}
+
+// =========================================================================
+// GESTES COMMERCIAUX (moteur caps.json + validation hierarchique)
+// =========================================================================
+
+/// Geste commercial demande, avec tracabilite et validation si depassement de plafond.
+model GesteCommercial {
+  id                String   @id @default(uuid())
+  tenantId          String
+  cabinetId         String
+  emailTraiteId     String?
+  clientNom         String?
+  branche           String?  // auto | mrp | rc_entreprise ...
+  classementK       String?  // K1 | K2 | K3
+  montantDemande    Float?
+  plafondApplique   Float?
+  // auto_valide | en_attente_validation | valide | refuse
+  statut            String   @default("en_attente_validation")
+  validePar         String?
+  motifDecision     String?
+  createdAt         DateTime @default(now())
+
+  tenant   Client  @relation(fields: [tenantId], references: [id])
+  cabinet  Cabinet @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, statut])
+  @@index([tenantId, cabinetId])
+}
+
+// =========================================================================
+// OBJECTIFS & KPI
+// =========================================================================
+
+/// Objectif affectable a un niveau (cabinet | equipe | user), par branche et periode.
+model Objectif {
+  id           String   @id @default(uuid())
+  tenantId     String
+  scope        String   // "cabinet" | "equipe" | "user"
+  scopeId      String   // id du cabinet/equipe/user vise
+  branche      String?  // auto | dommage | personne ...
+  periode      String   // "2026" ou "2026-07" ou "2026-W27"
+  // "devis" | "affaires_nouvelles" | "ca" | ...
+  typeMesure   String
+  cible        Float
+  createdAt    DateTime @default(now())
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, scope, scopeId])
+  @@index([tenantId, periode])
+}
+
+model KpiSnapshot {
+  id              String   @id @default(uuid())
+  tenantId        String
+  cabinetId       String
+  periode         String   // "2026-07"
+  branche         String?
+  caRealise       Float?
+  caObjectif      Float?
+  trop            Float?
+  scoreDynamisme  Float?
+  createdAt       DateTime @default(now())
+
+  tenant          Client   @relation(fields: [tenantId], references: [id])
+  cabinet         Cabinet  @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, cabinetId, periode])
+}
+
+// =========================================================================
+// MINI-CRM / PIPELINE PROSPECTION
+// =========================================================================
+
+/// Lead / opportunite saisi dans l'appli, suivi de la prospection a la fidelisation.
+/// Chaque donnee est exploitable pour les graphes (funnel, conversion par produit,
+/// relances en retard, taux RDV->signe).
+model Lead {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  cabinetId           String?
+  equipeId            String?
+  ownerId             String?
+  nom                 String
+  contact             String?
+  telephone           String?
+  produitVise         String?
+  montantPotentiel    Float?
+  source              String?  // synergie_leads | saisie_manuelle | import ...
+  // nouveau | existant (client deja au portefeuille -> cross-sell)
+  typeClient          String   @default("nouveau")
+  clientExistantRef   String?  // reference du client existant si typeClient=existant
+  // dans_le_pipe | en_negociation | realise | perdu
+  statut              String   @default("dans_le_pipe")
+  motifPerte          String?
+  dateProchaineRelance DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant       Client       @relation(fields: [tenantId], references: [id])
+  cabinet      Cabinet?     @relation(fields: [cabinetId], references: [id])
+  equipe       Equipe?      @relation(fields: [equipeId], references: [id])
+  owner        User?        @relation(fields: [ownerId], references: [id])
+  relances     Relance[]
+  rdvs         Rdv[]
+  conversions  Conversion[]
+
+  @@index([tenantId, statut])
+  @@index([tenantId, cabinetId])
+  @@index([tenantId, dateProchaineRelance])
+}
+
+/// Relance effectuee sur un lead (historique pour graphes d'effort commercial).
+model Relance {
+  id         String   @id @default(uuid())
+  tenantId   String
+  leadId     String
+  date       DateTime @default(now())
+  canal      String?  // appel | email | visite | whatsapp ...
+  resultat   String?  // rappeler | rdv_pris | sans_suite ...
+  note       String?
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+  lead    Lead   @relation(fields: [leadId], references: [id])
+
+  @@index([tenantId, leadId])
+  @@index([tenantId, date])
+}
+
+/// Rendez-vous lie a un lead (concretisation RDV -> conversion).
+model Rdv {
+  id           String   @id @default(uuid())
+  tenantId     String
+  leadId       String
+  datePrevue   DateTime
+  // planifie | realise | annule | reporte
+  statut       String   @default("planifie")
+  compteRendu  String?
+  createdAt    DateTime @default(now())
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+  lead    Lead   @relation(fields: [leadId], references: [id])
+
+  @@index([tenantId, leadId])
+  @@index([tenantId, statut])
+}
+
+/// Conversion d'un lead en affaire signee, par produit. Un lead peut convertir
+/// plusieurs produits (nouveau client multi-produits, ou cross-sell client existant).
+model Conversion {
+  id            String   @id @default(uuid())
+  tenantId      String
+  leadId        String
+  produit       String   // code produit (cf config/produits.json)
+  // nouveau_client | cross_sell
+  typeVente     String
+  montantPrime  Float?
+  dateSignature DateTime?
+  createdAt     DateTime @default(now())
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+  lead    Lead   @relation(fields: [leadId], references: [id])
+
+  @@index([tenantId, leadId])
+  @@index([tenantId, produit])
+}
+
+// =========================================================================
+// SUIVI D'ACTIVITE & CAMPAGNES
+// =========================================================================
+
+/// Journal d'activite par collaborateur (supervision d'equipes).
+model ActivityLog {
+  id         String   @id @default(uuid())
+  tenantId   String
+  userId     String
+  action     String   // "lead.create" | "geste.valide" | "reponse.envoyee" ...
+  entity     String?  // "lead" | "geste_commercial" | "email" ...
+  entityId   String?
+  createdAt  DateTime @default(now())
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+  user    User   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, userId, createdAt])
+}
+
+model ActionCommerciale {
+  id              String   @id @default(uuid())
+  tenantId        String
+  cabinetId       String
+  typeAction      String   // co-visite | flyers | seminaire | activation_terrain ...
+  coutUnitaire    Float?
+  coutReel        Float?
+  statut          String   @default("planifie")
+  dateAction      DateTime?
+  rdvGeneres      Int?
+  rdvRealises     Int?
+  createdAt       DateTime @default(now())
+
+  tenant          Client   @relation(fields: [tenantId], references: [id])
+  cabinet         Cabinet  @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, cabinetId])
+}

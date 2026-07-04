@@ -1,0 +1,101 @@
+{
+  "_meta": {
+    "source_reference": "Repertoire_telephonique_Compagnie_complet.md (92 collaborateurs, 25 departements)",
+    "note": "Squelette a valider - mapping type/sous-type vers departement precis"
+  },
+  "routage": [
+    {
+      "type": "sinistre",
+      "sous_type": "auto",
+      "departement": "SINISTRES AUTO",
+      "delai_cible_jours": 3
+    },
+    {
+      "type": "sinistre",
+      "sous_type": "at",
+      "departement": "SINISTRES AT",
+      "delai_cible_jours": 5
+    },
+    {
+      "type": "sinistre",
+      "sous_type": "maladie",
+      "departement": "SINISTRES MALADIES",
+      "delai_cible_jours": 5
+    },
+    {
+      "type": "sinistre",
+      "sous_type": "incendie_rt",
+      "departement": "SINISTRES INCENDIES et RT",
+      "delai_cible_jours": 5
+    },
+    {
+      "type": "sinistre",
+      "sous_type": "defaut",
+      "departement": "GESTION PRODUCTION",
+      "delai_cible_jours": 5
+    },
+    {
+      "type": "reclamation",
+      "sous_type": "defaut",
+      "departement": "DIRECTION GENERALE",
+      "delai_cible_jours": 2
+    },
+    {
+      "type": "souscription",
+      "sous_type": "auto",
+      "departement": "PRODUCTION AUTO",
+      "delai_cible_jours": 3
+    },
+    {
+      "type": "souscription",
+      "sous_type": "at_rc_rd",
+      "departement": "PRODUCTION AT / RC / RD",
+      "delai_cible_jours": 3
+    },
+    {
+      "type": "souscription",
+      "sous_type": "incendie_rt",
+      "departement": "PRODUCTION INCENDIE ET RT",
+      "delai_cible_jours": 3
+    },
+    {
+      "type": "souscription",
+      "sous_type": "sante",
+      "departement": "Production Santé",
+      "delai_cible_jours": 3
+    },
+    {
+      "type": "souscription",
+      "sous_type": "defaut",
+      "departement": "SOUSCRIPTION",
+      "delai_cible_jours": 3
+    },
+    {
+      "type": "geste_commercial",
+      "sous_type": "defaut",
+      "departement": "POLE TECHNICO COMMERCIAL",
+      "delai_cible_jours": 1
+    },
+    {
+      "type": "reporting_branche",
+      "sous_type": "defaut",
+      "departement": "GESTION PRODUCTION",
+      "delai_cible_jours": null
+    },
+    {
+      "type": "synergie_leads",
+      "sous_type": "defaut",
+      "departement": "MARKETING",
+      "delai_cible_jours": 2
+    },
+    {
+      "type": "action_commerciale",
+      "sous_type": "defaut",
+      "departement": "MARKETING",
+      "delai_cible_jours": 5
+    }
+  ],
+  "responsables_manquants": {
+    "regle": "si aucun responsable individuel identifie pour un departement, utiliser un email generique departement (a definir) et passer en pending_review"
+  }
+}

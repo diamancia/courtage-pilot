@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "source": "Colonne SERVICE du 'Repertoire telephonique Compagnie.xlsx' (~24 services). Sert de seed pour la table Departement (routage DB).",
+    "note": "categorie 'metier' = production/sinistres par branche (cible du routage des affaires). 'transverse' = fonctions support. Les destinataires nommes par service sont dans le meme repertoire (a seeder dans Destinataire)."
+  },
+  "departements": [
+    { "code": "PRODUCTION_AUTO", "nom": "PRODUCTION AUTO", "categorie": "metier", "branche": "auto" },
+    { "code": "SINISTRES_AUTO", "nom": "SINISTRES AUTO", "categorie": "metier", "branche": "auto" },
+    { "code": "PRODUCTION_AT_RC_RD", "nom": "PRODUCTION AT / RC / RD", "categorie": "metier", "branche": "at_rc_rd" },
+    { "code": "SINISTRES_AT", "nom": "SINISTRES AT", "categorie": "metier", "branche": "at" },
+    { "code": "PRODUCTION_INCENDIE_RT", "nom": "PRODUCTION INCENDIE ET RT", "categorie": "metier", "branche": "incendie_rt" },
+    { "code": "SINISTRES_INCENDIES_RT", "nom": "SINISTRES INCENDIES et RT", "categorie": "metier", "branche": "incendie_rt" },
+    { "code": "PRODUCTION_SANTE", "nom": "Production Sante", "categorie": "metier", "branche": "sante" },
+    { "code": "SINISTRES_MALADIES", "nom": "SINISTRES MALADIES", "categorie": "metier", "branche": "sante" },
+    { "code": "MARITIME", "nom": "MARITIME", "categorie": "metier", "branche": "maritime" },
+    { "code": "RISQUES_CONSTRUCTIONS", "nom": "RISQUES / CONSTRUCTIONS", "categorie": "metier", "branche": "constructions" },
+    { "code": "SOUSCRIPTION", "nom": "SOUSCRIPTION", "categorie": "metier", "branche": null },
+    { "code": "GESTION_PRODUCTION", "nom": "GESTION PRODUCTION", "categorie": "metier", "branche": null },
+    { "code": "POLE_TECHNICO_COMMERCIAL", "nom": "POLE TECHNICO COMMERCIAL", "categorie": "transverse", "branche": null },
+    { "code": "RECOUVREMENT", "nom": "RECOUVREMENT", "categorie": "transverse", "branche": null },
+    { "code": "MARKETING", "nom": "MARKETING", "categorie": "transverse", "branche": null },
+    { "code": "CONVENTION", "nom": "CONVENTION", "categorie": "transverse", "branche": null },
+    { "code": "DIRECTION_GENERALE", "nom": "DIRECTION GENERALE", "categorie": "transverse", "branche": null },
+    { "code": "FINANCE_COMPTABILITE", "nom": "FINANCE COMPTABILITE", "categorie": "transverse", "branche": null },
+    { "code": "AUDIT_INTERNE", "nom": "AUDIT INTERNE", "categorie": "transverse", "branche": null },
+    { "code": "SYSTEMES_INFORMATION", "nom": "SYSTEMES D'INFORMATION", "categorie": "transverse", "branche": null },
+    { "code": "RH", "nom": "RH", "categorie": "transverse", "branche": null },
+    { "code": "ACHAT", "nom": "ACHAT", "categorie": "transverse", "branche": null },
+    { "code": "ACTUARIAT", "nom": "ACTUARIAT", "categorie": "transverse", "branche": null },
+    { "code": "STANDARD", "nom": "STANDARD", "categorie": "transverse", "branche": null }
+  ]
+}

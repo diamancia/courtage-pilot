@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>courtage-pilot — tableau de bord</title>
+</head>
+<body>
+<style>
+  :root{
+    --bg:#f4f6f7; --panel:#ffffff; --panel-2:#eef2f3; --line:#dbe4e6;
+    --ink:#0e1a1f; --muted:#57696f; --accent:#0e7c72; --accent-soft:#0e7c7222;
+    --ok:#1c7a44; --ok-soft:#1c7a4420; --warn:#a75c0c; --warn-soft:#a75c0c20;
+    --crit:#b3261e; --crit-soft:#b3261e18;
+    --font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,"Cascadia Code","SF Mono",Menlo,Consolas,monospace;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0b1315; --panel:#111e21; --panel-2:#0d181b; --line:#1e2e33;
+      --ink:#e7eef0; --muted:#8ba1a7; --accent:#2bb3a3; --accent-soft:#2bb3a322;
+      --ok:#3fbf6f; --ok-soft:#3fbf6f22; --warn:#e0a44a; --warn-soft:#e0a44a22;
+      --crit:#e5675e; --crit-soft:#e5675e22;
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#f4f6f7; --panel:#ffffff; --panel-2:#eef2f3; --line:#dbe4e6;
+    --ink:#0e1a1f; --muted:#57696f; --accent:#0e7c72; --accent-soft:#0e7c7222;
+    --ok:#1c7a44; --ok-soft:#1c7a4420; --warn:#a75c0c; --warn-soft:#a75c0c20;
+    --crit:#b3261e; --crit-soft:#b3261e18;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0b1315; --panel:#111e21; --panel-2:#0d181b; --line:#1e2e33;
+    --ink:#e7eef0; --muted:#8ba1a7; --accent:#2bb3a3; --accent-soft:#2bb3a322;
+    --ok:#3fbf6f; --ok-soft:#3fbf6f22; --warn:#e0a44a; --warn-soft:#e0a44a22;
+    --crit:#e5675e; --crit-soft:#e5675e22;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);
+    line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 64px}
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;justify-content:space-between;
+    padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:28px}
+  .brand{font-size:22px;font-weight:700;letter-spacing:-.02em}
+  .brand .dot{color:var(--accent)}
+  .sub-title{color:var(--muted);font-size:14px;margin-top:2px}
+  .tag{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;
+    color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent);
+    padding:4px 10px;border-radius:999px}
+  h2{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:var(--muted);margin:36px 0 14px}
+  .grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .kpi .n{font-size:30px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .kpi .hint{font-size:11.5px;color:var(--muted);margin-top:6px}
+  .kpi.accent .n{color:var(--accent)}
+  .kpi.ok .n{color:var(--ok)} .kpi.warn .n{color:var(--warn)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .table-scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:620px}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600}
+  tr:last-child td{border-bottom:none}
+  td.obj{max-width:320px;color:var(--ink)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  code{font-family:var(--mono);font-size:12px;background:var(--panel-2);padding:1px 6px;border-radius:5px}
+  .sub{color:var(--muted);font-size:12px}
+  .pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .pill-ok{color:var(--ok);background:var(--ok-soft)}
+  .pill-warn{color:var(--warn);background:var(--warn-soft)}
+  .pill-crit{color:var(--crit);background:var(--crit-soft)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media (max-width:760px){.two{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .card h3{margin:0 0 14px;font-size:14px;font-weight:650}
+  .bar-row{display:grid;grid-template-columns:130px 1fr 32px;align-items:center;gap:10px;margin:9px 0}
+  .bar-label{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-track{height:9px;background:var(--panel-2);border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:6px;min-width:3px}
+  .bar-val{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .chips{display:flex;flex-wrap:wrap;gap:9px}
+  .chip{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:9px;padding:7px 11px;font-size:13px}
+  .chip-n{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .note b{color:var(--ink);font-weight:600}
+  footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.5px}
+  footer code{font-size:11.5px}
+  .lead{font-size:14px;color:var(--muted);max-width:64ch;margin:0 0 4px}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="brand">courtage<span class="dot">·</span>pilot</div>
+      <div class="sub-title">Tableau de bord pilote — supervision d'un réseau d'intermédiaires d'assurance</div>
+    </div>
+    <div class="tag">démo · données de test</div>
+  </header>
+
+  <p class="lead">Aperçu du pipeline tournant en local : qualification IA des mails, seuil de confiance,
+  et routage vers le département compétent — sans base de données ni envoi réel.</p>
+
+  <h2>Vue d'ensemble</h2>
+  <div class="grid-kpi">
+    <div class="kpi accent"><div class="n">8</div><div class="l">Flux qualifiés</div><div class="hint">emails de test</div></div>
+    <div class="kpi ok"><div class="n">88<span style="font-size:18px">%</span></div><div class="l">Classification correcte</div><div class="hint">7/8 vs attendu</div></div>
+    <div class="kpi warn"><div class="n">0</div><div class="l">En revue humaine</div><div class="hint">seuil confiance 0.8</div></div>
+    <div class="kpi"><div class="n">24</div><div class="l">Départements</div><div class="hint">12 métier · 12 transverses</div></div>
+    <div class="kpi"><div class="n">9</div><div class="l">Branches produit</div><div class="hint">20 produits</div></div>
+    <div class="kpi"><div class="n">72</div><div class="l">Destinataires pilote</div><div class="hint">13 réels · 59 fictifs</div></div>
+  </div>
+
+  <h2>Flux qualifiés &amp; routage</h2>
+  <div class="panel"><div class="table-scroll">
+    <table>
+      <thead><tr><th>Objet</th><th>Type détecté</th><th>Conf.</th><th>Statut</th><th>Département</th><th>SLA (j)</th></tr></thead>
+      <tbody>
+      <tr>
+        <td class="obj">Demande de Rabais — cotation AT revisable — AMED DENTAL</td>
+        <td><code>souscription</code> <span class="sub">/ at</span>
+            </td>
+        <td class="num">0.83</td>
+        <td><span class="pill pill-ok">traité</span></td>
+        <td><code>SOUSCRIPTION</code></td>
+        <td class="num">3</td>
+      </tr>
+      <tr>
+        <td class="obj">Demande de devis — RC Professionnelle medicale</td>
+        <td><code>souscription</code> <span class="sub">/ maladie</span>
+            </td>
+        <td class="num">0.83</td>
+        <td><span class="pill pill-ok">traité</span></td>
+        <td><code>SOUSCRIPTION</code></td>
+        <td class="num">3</td>
+      </tr>
+      <tr>
+        <td class="obj">Panne du 01/09/2020 — Assure STE CDVI — VHL Volvo S90 — Police RMA 5740</td>
+        <td><code>geste_commercial</code> <span class="sub">/ auto</span>
+            </td>
+        <td class="num">0.86</td>
+        <td><span class="pill pill-ok">traité</span></td>
+        <td><code>POLE TECHNICO COMMERCIAL</code></td>
+        <td class="num">1</td>
+      </tr>
+      <tr>
+        <td class="obj">STAT MULT ET AT : GESTE CO — 3 jours — prolongation vehicule Ste NORD USINAGE</td>
+        <td><code>geste_commercial</code> <span class="sub">/ auto</span>
+            </td>
+        <td class="num">0.86</td>
+        <td><span class="pill pill-ok">traité</span></td>
+        <td><code>POLE TECHNICO COMMERCIAL</code></td>
+        <td class="num">1</td>
+      </tr>
+      <tr>
+        <td class="obj">Ste GEMAP INTERNATIONAL — Police 6566.793.18.000004 — Sinistre du 06/03/2019</td>
+        <td><code>sinistre</code>
+            </td>
+        <td class="num">0.84</td>
+        <td><span class="pill pill-ok">traité</span></td>
+        <td><code>GESTION PRODUCTION</code></td>
+        <td class="num">5</td>
+      </tr>
+      <tr>
+        <td class="obj">Ste Transport Ennasr — Camions Mle 33492-A-14 / Mle 65193-A-07</td>
+        <td><code>reclamation</code>
+            </td>
+        <td class="num">0.85</td>
+        <td><span class="pill pill-ok">traité</span></td>
+        <td><code>DIRECTION GENERALE</code></td>
+        <td class="num">2</td>
+      </tr>
+      <tr>
+        <td class="obj">Sim Crescendo — Rivaltech</td>
+        <td><code>synergie_leads</code>
+            </td>
+        <td class="num">0.82</td>
+        <td><span class="pill pill-ok">traité</span></td>
+        <td><code>MARKETING</code></td>
+        <td class="num">2</td>
+      </tr>
+      <tr>
+        <td class="obj">Compte-rendu visite prospect — Thyssenkrupp Maroc</td>
+        <td><code>synergie_leads</code>
+             <span class="pill pill-crit" title="attendu : action_commerciale">écart</span></td>
+        <td class="num">0.82</td>
+        <td><span class="pill pill-ok">traité</span></td>
+        <td><code>MARKETING</code></td>
+        <td class="num">2</td>
+      </tr></tbody>
+    </table>
+  </div></div>
+
+  <h2>Répartitions</h2>
+  <div class="two">
+    <div class="card">
+      <h3>Par type détecté</h3>
+      
+      <div class="bar-row">
+        <div class="bar-label">souscription</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent)"></div></div>
+        <div class="bar-val">2</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">geste_commercial</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent)"></div></div>
+        <div class="bar-val">2</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">synergie_leads</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent)"></div></div>
+        <div class="bar-val">2</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">sinistre</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:var(--accent)"></div></div>
+        <div class="bar-val">1</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">reclamation</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:var(--accent)"></div></div>
+        <div class="bar-val">1</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Par département routé</h3>
+      
+      <div class="bar-row">
+        <div class="bar-label">SOUSCRIPTION</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--ok)"></div></div>
+        <div class="bar-val">2</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">POLE TECHNICO COMMERCIAL</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--ok)"></div></div>
+        <div class="bar-val">2</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">MARKETING</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--ok)"></div></div>
+        <div class="bar-val">2</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">GESTION PRODUCTION</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:var(--ok)"></div></div>
+        <div class="bar-val">1</div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-label">DIRECTION GENERALE</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:var(--ok)"></div></div>
+        <div class="bar-val">1</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Gestes commerciaux — plafonds &amp; validation</h2>
+  <div class="panel"><div class="table-scroll">
+    <table>
+      <thead><tr><th>Scénario</th><th>Branche</th><th>Prime nette</th><th>Demandé</th><th>Plafond</th><th>Dépass.</th><th>Décision</th></tr></thead>
+      <tbody>
+      <tr>
+        <td class="obj">Auto K2 — geste modéré</td>
+        <td><code>auto</code> <span class="sub">K2</span></td>
+        <td class="num">10 000</td>
+        <td class="num">800</td>
+        <td class="num">1 000</td>
+        <td class="num">—</td>
+        <td><span class="pill pill-ok">auto-validé</span></td>
+      </tr>
+      <tr>
+        <td class="obj">Auto K1 — prime élevée</td>
+        <td><code>auto</code> <span class="sub">K1</span></td>
+        <td class="num">50 000</td>
+        <td class="num">2 500</td>
+        <td class="num">2 000</td>
+        <td class="num"><span style="color:var(--warn)">+500</span></td>
+        <td><span class="pill pill-warn">à valider</span></td>
+      </tr>
+      <tr>
+        <td class="obj">MRP K1 — dépassement</td>
+        <td><code>mrp</code> <span class="sub">K1</span></td>
+        <td class="num">1 000</td>
+        <td class="num">300</td>
+        <td class="num">200</td>
+        <td class="num"><span style="color:var(--warn)">+100</span></td>
+        <td><span class="pill pill-warn">à valider</span></td>
+      </tr>
+      <tr>
+        <td class="obj">Nouveau client auto full option</td>
+        <td><code>auto</code></td>
+        <td class="num">8 000</td>
+        <td class="num">400</td>
+        <td class="num">400 <span class="sub">forfait</span></td>
+        <td class="num">—</td>
+        <td><span class="pill pill-ok">auto-validé</span></td>
+      </tr></tbody>
+    </table>
+  </div></div>
+  <p class="note" style="margin-top:10px">Barème K1/K2/K3 + bonus fidélité, plafonné par branche (Auto = min 10 % / 2000 DH · MRP = 25 % · RC = 8 %),
+  forfait 400 DH pour un nouveau client auto full option — depuis <b>config/caps.json</b>.
+  2 scénario(s) sur 4 nécessite(nt) une validation hiérarchique.</p>
+
+  <h2>Taxonomie produits (éditable)</h2>
+  <div class="card">
+    <div class="chips"><div class="chip"><span class="chip-label">Automobile</span><span class="chip-n">2</span></div><div class="chip"><span class="chip-label">Accident du Travail</span><span class="chip-n">1</span></div><div class="chip"><span class="chip-label">Responsabilite Civile</span><span class="chip-n">2</span></div><div class="chip"><span class="chip-label">Risques Divers (RD)</span><span class="chip-n">3</span></div><div class="chip"><span class="chip-label">Incendie et Risques Techniques</span><span class="chip-n">2</span></div><div class="chip"><span class="chip-label">Sante / Maladie</span><span class="chip-n">1</span></div><div class="chip"><span class="chip-label">Transport (Maritime, Ferroviaire, Aerien)</span><span class="chip-n">3</span></div><div class="chip"><span class="chip-label">Risques Construction</span><span class="chip-n">3</span></div><div class="chip"><span class="chip-label">Vie / Epargne</span><span class="chip-n">3</span></div></div>
+    <div class="note">9 branches, 20 produits — issus de <b>config/produits.json</b>,
+    déduits des services de la compagnie. Extensible au fil de l'eau.</div>
+  </div>
+
+  <footer>
+    Généré par <code>npm run report</code> — pipeline offline sur 8 mails fixtures
+    (classifieur heuristique de démo ; en production : API Claude, sortie JSON stricte).
+    Aucune écriture en base, aucun email envoyé. Prochaine étape : brancher Postgres + Redis
+    pour persister et router en réel (règles éditables sans redéploiement).
+  </footer>
+</div>
+</body>
+</html>

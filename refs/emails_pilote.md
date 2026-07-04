@@ -1,0 +1,79 @@
+# Dataset pilote — emails destinataires (en vrac)
+
+Genere 2026-07-02. **Reels** = vraies adresses RMA/agences fournies par le porteur. **Fictifs** = generes sur le domaine reserve `@pilote.test` (RFC 6761, non livrable) pour tester le routage/la reponse auto sans risque d'envoi a une vraie boite.
+
+## Reels (13)
+- f.mourchad@gmail.com
+- a.belqziz@rmaassurance.com
+- m.jdioui@rmaassurance.com
+- i.guemmi@rmaassurance.com
+- j.tahiri@rmaassurance.com
+- h.orfi@rmaassurance.com
+- m.madine@rmaassurance.com
+- r.saida@afrinetworks.com
+- Ag.CasaEst.prod@rmaassurance.com
+- ag.integrite@rmaassurance.com
+- ag.dream@rmawatanya.com
+- ag.dream@rmaassurance.com
+- h.elbahi@rmaassurance.com
+
+## Fictifs (59) — @pilote.test
+- y.bennani@pilote.test
+- s.lamrani@pilote.test
+- k.nejjar@pilote.test
+- n.bennis@pilote.test
+- o.raji@pilote.test
+- i.bakkali@pilote.test
+- h.ismaili@pilote.test
+- s.peris@pilote.test
+- r.alaoui@pilote.test
+- m.berrada@pilote.test
+- a.sekkat@pilote.test
+- h.filali@pilote.test
+- y.benslimane@pilote.test
+- a.hilali@pilote.test
+- z.fahim@pilote.test
+- f.maaroufi@pilote.test
+- b.tijani@pilote.test
+- g.chraibi@pilote.test
+- a.chami@pilote.test
+- k.zniber@pilote.test
+- t.amrani@pilote.test
+- l.guerraoui@pilote.test
+- m.chennaoui@pilote.test
+- s.jaidi@pilote.test
+- w.qorchi@pilote.test
+- r.benjelloun@pilote.test
+- o.sabri@pilote.test
+- n.bouzoubaa@pilote.test
+- a.haddad@pilote.test
+- k.touhami@pilote.test
+- s.naciri@pilote.test
+- d.ghazali@pilote.test
+- h.najib@pilote.test
+- a.yacoubi@pilote.test
+- m.fassi@pilote.test
+- h.ouazzani@pilote.test
+- a.belkadi@pilote.test
+- n.kettani@pilote.test
+- i.daoudi@pilote.test
+- s.doukkali@pilote.test
+- r.kabbaj@pilote.test
+- w.rhandi@pilote.test
+- n.idrissi@pilote.test
+- i.kadiri@pilote.test
+- y.hakimi@pilote.test
+- m.sqalli@pilote.test
+- d.mekouar@pilote.test
+- c.aboulhassane@pilote.test
+- f.harakat@pilote.test
+- l.ouahbi@pilote.test
+- b.ziani@pilote.test
+- s.tazi@pilote.test
+- h.mansouri@pilote.test
+- r.cherkaoui@pilote.test
+- a.lahlou@pilote.test
+- s.saidi@pilote.test
+- j.elmoutawakil@pilote.test
+- n.lachgar@pilote.test
+- t.slaoui@pilote.test

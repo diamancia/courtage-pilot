@@ -1,0 +1,41 @@
+{
+  "classement_client": {
+    "K1": {
+      "label": "Client ancien, historique favorable",
+      "taux_base": 0.20
+    },
+    "K2": {
+      "label": "Client standard",
+      "taux_base": 0.12
+    },
+    "K3": {
+      "label": "Client récent ou peu d'historique",
+      "taux_base": 0.05
+    }
+  },
+  "bonification_fidelite": {
+    "condition": "client ancien (>= 5 ans) ET faiblement sinistré (<= 1 sinistre / 3 ans)",
+    "points_supplementaires": 0.05,
+    "regle": "s'ajoute au taux_base du client, plafonné dans tous les cas par le plafond de la branche"
+  },
+  "plafonds_par_branche": {
+    "auto": {
+      "taux_max_pct_prime_nette": 0.10,
+      "plafond_valeur_dh": 2000,
+      "regle_application": "plafond retenu = le plus petit des deux (10% de la prime nette OU 2000 DH)"
+    },
+    "mrp": {
+      "taux_max_pct_prime_nette": 0.25
+    },
+    "rc_entreprise": {
+      "taux_max_pct_prime_nette": 0.08
+    }
+  },
+  "nouveaux_clients": {
+    "condition": "souscription a l'entree en relation, formule Auto full option",
+    "branche": "auto",
+    "type_remise": "forfait_valeur",
+    "montant_dh": 400,
+    "regle": "s'applique a la place du bareme K1-K3 (le client n'a pas encore d'historique pour etre classe)"
+  }
+}
