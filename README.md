@@ -77,3 +77,4 @@ une `Affaire` est créée pour les types `sinistre`/`reclamation`/`souscription`
 - Implémentation live de `src/gmail/` (googleapis) : `users.watch`, `history.list`, `messages.get`.
 - Miroir Google Sheet (cosmétique) + archivage Drive.
 - Calcul des gestes commerciaux depuis `config/caps.json` (plafonds par branche, classement K1/K2/K3).
+"# courtage-pilot" 
