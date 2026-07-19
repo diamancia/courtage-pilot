@@ -1,8 +1,25 @@
+# Dépendances / build
 node_modules/
 dist/
+.next/
+coverage/
+
+# Secrets — NE JAMAIS committer (contient mots de passe DB, clés Google)
 .env
 .env.local
+web/.env
+web/.env.local
+
+# Données sensibles (sauvegardes contenant des infos utilisateurs)
+backups/
+
+# Résidu d'un ancien dépôt git imbriqué
+crm/
+
+# Outillage local Claude Code
+.claude/
+
+# Divers
 *.log
 .DS_Store
-coverage/
 prisma/*.db

@@ -1,0 +1,30 @@
+{
+  "name": "courtage-pilot-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Frontend Next.js de courtage-pilot — 2 faces (Direction / Cabinet), branché sur Supabase via Prisma",
+  "scripts": {
+    "sync:schema": "node scripts/sync-schema.mjs",
+    "prisma:generate": "npm run sync:schema && prisma generate",
+    "dev": "next dev -p 3001",
+    "prebuild": "npm run prisma:generate",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "typecheck": "tsc --noEmit",
+    "gmail:auth": "node --env-file=.env scripts/gmail-auth.mjs",
+    "postinstall": "npm run prisma:generate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.1.0",
+    "next": "^15.1.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "prisma": "^6.1.0",
+    "typescript": "^5.7.2"
+  }
+}

@@ -48,14 +48,24 @@ model Client {
   objectifs           Objectif[]
   activityLogs        ActivityLog[]
   reponsesAuto        ReponseAuto[]
+  compagnies          Compagnie[]
+  contactsCompagnie   ContactCompagnie[]
+  derogations         Derogation[]
+  optionsListe        OptionListe[]
+  delegations         Delegation[]
+  demandesAutorisation DemandeAutorisation[]
+  taches              Tache[]
 }
 
 model User {
   id                  String   @id @default(uuid())
   tenantId            String
   email               String
-  // Roles : admin | manager | agent | directeur_commercial | superviseur
-  role                String   @default("agent")
+  nom                 String?  // nom affiche de la personne (compte nominatif)
+  actif               Boolean  @default(true)
+  partApporteur       Float?   // part de commission d'apport fixee par le directeur (0.5 = 50%). Null = defaut config.
+  // Roles : charge_clientele | responsable_cabinet | animateur_commercial | responsable_reseau | directeur_commercial | admin
+  role                String   @default("charge_clientele")
   cabinetId           String?
   equipeId            String?
   googleOauthTokenRef String?
@@ -67,6 +77,11 @@ model User {
   equipesPilotees  Equipe[]  @relation("EquipeResponsable")
   leadsPossedes    Lead[]
   activityLogs     ActivityLog[]
+  delegations      Delegation[]
+  demandes         DemandeAutorisation[]
+  affairesApportees Affaire[] @relation("AffaireApporteur")
+  tachesRecues     Tache[]   @relation("TacheAssigneA")
+  tachesAffectees  Tache[]   @relation("TacheCreePar")
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -94,8 +109,61 @@ model Cabinet {
   actionsCommerciales ActionCommerciale[]
   leads               Lead[]
   gestesCommerciaux   GesteCommercial[]
+  derogation          Derogation?
+  taches              Tache[]
 
   @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+/// Derogation d'envoi : un cabinet autorise a envoyer sans validation Direction,
+/// SAUF les dossiers critiques (qui restent soumis a validation). Accordee par l'admin.
+model Derogation {
+  id         String   @id @default(uuid())
+  tenantId   String
+  cabinetId  String   @unique
+  actif      Boolean  @default(true)
+  accordePar String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant  Client  @relation(fields: [tenantId], references: [id])
+  cabinet Cabinet @relation(fields: [cabinetId], references: [id])
+}
+
+/// Tache de supervision (module To-Do) : affectee le long de la chaine
+/// directeur > responsable reseau > animateur > responsable cabinet > charge de clientele
+/// (directeur/admin peuvent affecter a n'importe qui). Cloturee par l'assigne,
+/// avec compte-rendu (grandes lignes de l'entretien + suites a donner).
+model Tache {
+  id           String    @id @default(uuid())
+  tenantId     String
+  titre        String
+  description  String?   // objet / contenu detaille
+  type         String    @default("manuelle") // manuelle | auto (generee par un signal chiffre)
+  origine      String?   // pour les taches auto : le signal declencheur (ex "Baisse CA -18% vs N-1")
+  categorie    String?   // entretien | relance | visite | campagne | reunion | autre
+  priorite     String    @default("normale") // normale | haute
+  statut       String    @default("a_faire") // a_faire | en_cours | cloturee | annulee
+  echeance     DateTime? // date limite / date d'entretien
+  lieu         String?   // lieu de reunion (etape 3 : planification)
+  creeParId    String?   // null si generee automatiquement
+  assigneAId   String
+  cabinetId    String?   // cabinet concerne (optionnel)
+  compteRendu  String?   // rempli a la cloture (grandes lignes + taches a suivre)
+  clotureeLe   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant   Client   @relation(fields: [tenantId], references: [id])
+  creePar  User?    @relation("TacheCreePar", fields: [creeParId], references: [id])
+  assigneA User     @relation("TacheAssigneA", fields: [assigneAId], references: [id])
+  cabinet  Cabinet? @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, assigneAId, statut])
+  @@index([tenantId, creeParId])
+  @@index([tenantId, cabinetId])
+
   @@index([tenantId])
 }
 
@@ -130,6 +198,14 @@ model EmailTraite {
   typeClassifie   String   // 7 types + non_identifie
   confiance       Float?
   statut          String   @default("traite") // traite | pending_review
+  // Origine d'ENVOI du flux (qui l'a envoye) : compagnie | interne | client.
+  // Cle du futur routage auto depuis Gmail (par domaine expediteur).
+  origineFlux     String?
+  // Statut de la DEMANDE (cycle de vie du dossier) :
+  // nouveau | en_cours | pieces_a_ajouter | finalise.
+  statutDemande   String   @default("nouveau")
+  // Reference dossier (n° attestation/sinistre) pour regrouper les echanges d'une meme demande.
+  referenceDossier String?
   dataExtraite    Json?
   emailEnvoyeLe   DateTime?
   createdAt       DateTime @default(now())
@@ -147,32 +223,41 @@ model Affaire {
   id              String   @id @default(uuid())
   tenantId        String
   cabinetId       String
-  type            String   // reclamation | sinistre | souscription
+  type            String   // reclamation | sinistre | souscription | apport
   sousType        String?  // produit : auto_mono | flotte_auto | at | mrp | mrh | maladie ...
   origine         String?  // pour reclamation : "client" | "reseau"
   responsableId   String?
+  apporteurId     String?  // User qui a apporte l'affaire (pour la commission d'apport)
+  prime           Float?   // prime nette de l'affaire (base de calcul de la commission)
+  campagne        String?  // option OptionListe 'campagne' : challenge_auto | risques_divers ...
   statut          String   @default("ouvert")
   emailEnvoyeLe   DateTime?
   createdAt       DateTime @default(now())
 
   tenant          Client   @relation(fields: [tenantId], references: [id])
   cabinet         Cabinet  @relation(fields: [cabinetId], references: [id])
+  apporteur       User?    @relation("AffaireApporteur", fields: [apporteurId], references: [id])
 
   @@index([tenantId, statut])
   @@index([tenantId, cabinetId])
+  @@index([tenantId, apporteurId])
 }
 
 /// Reponse generee par l'IA a un mail entrant. Validation humaine avant envoi.
 model ReponseAuto {
-  id             String   @id @default(uuid())
-  tenantId       String
-  emailTraiteId  String
-  contenu        String
+  id                String   @id @default(uuid())
+  tenantId          String
+  emailTraiteId     String
+  objet             String?
+  destinataireNom   String?
+  destinataireEmail String?
+  contenu           String
   // brouillon | valide | envoye | rejete
-  statut         String   @default("brouillon")
-  validePar      String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  statut            String   @default("brouillon")
+  validePar         String?
+  envoyeLe          DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   tenant       Client      @relation(fields: [tenantId], references: [id])
   emailTraite  EmailTraite @relation(fields: [emailTraiteId], references: [id])
@@ -231,6 +316,50 @@ model RoutingRule {
 
   @@unique([tenantId, type, sousType])
   @@index([tenantId, type])
+}
+
+// =========================================================================
+// REPERTOIRE PAR COMPAGNIE (destinataires externes : AXA, RMA, Sanlam...)
+// =========================================================================
+
+/// Compagnie d'assurance partenaire (l'affaire peut etre routee vers un contact
+/// externe de cette compagnie plutot qu'un service interne).
+model Compagnie {
+  id        String   @id @default(uuid())
+  tenantId  String
+  code      String
+  nom       String
+  actif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  tenant   Client             @relation(fields: [tenantId], references: [id])
+  contacts ContactCompagnie[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+/// Contact nomme au sein d'une compagnie, pour un service donne.
+/// serviceCode = code de Departement (cle de service partagee avec le routage interne),
+/// ce qui permet de resoudre (compagnie, service) -> la bonne personne.
+model ContactCompagnie {
+  id          String   @id @default(uuid())
+  tenantId    String
+  compagnieId String
+  serviceCode String
+  serviceNom  String?
+  nom         String
+  email       String
+  telephone   String?
+  fonction    String?
+  actif       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  tenant    Client    @relation(fields: [tenantId], references: [id])
+  compagnie Compagnie @relation(fields: [compagnieId], references: [id])
+
+  @@index([tenantId, compagnieId])
+  @@index([tenantId, compagnieId, serviceCode])
 }
 
 // =========================================================================
@@ -436,4 +565,72 @@ model ActionCommerciale {
   cabinet         Cabinet  @relation(fields: [cabinetId], references: [id])
 
   @@index([tenantId, cabinetId])
+}
+
+// =========================================================================
+// LISTES DE VALEURS CONFIGURABLES (dropdowns editables par l'utilisateur)
+// =========================================================================
+
+/// Option d'une liste deroulante editable (ex: liste="source_lead").
+/// Table generique : n'importe quel "bouton"/champ a choix peut piocher ici.
+/// Enrichie via l'app (capacite gererListes ou delegation validee par l'admin).
+model OptionListe {
+  id        String   @id @default(uuid())
+  tenantId  String
+  liste     String   // cle de la liste, ex: "source_lead"
+  valeur    String   // code stocke en base, ex: "recommandation_client"
+  label     String   // libelle affiche, ex: "Recommandation client"
+  ordre     Int      @default(0)
+  actif     Boolean  @default(true)
+  creePar   String?  // trace libre (role ou nom) de qui a ajoute l'option
+  createdAt DateTime @default(now())
+
+  tenant Client @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, liste, valeur])
+  @@index([tenantId, liste, actif])
+}
+
+// =========================================================================
+// DROITS DELEGUES & DEMANDES D'AUTORISATION
+// =========================================================================
+
+/// Droit (capacite) accorde a une personne precise, en plus de ceux de son role.
+/// Ex: donner 'gererListes' a un collaborateur. Accorde par l'admin (direct ou via
+/// approbation d'une DemandeAutorisation).
+model Delegation {
+  id         String   @id @default(uuid())
+  tenantId   String
+  userId     String
+  capability String   // ex: 'gererListes'
+  actif      Boolean  @default(true)
+  accordePar String?  // nom/role de qui a accorde
+  createdAt  DateTime @default(now())
+
+  tenant Client @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([tenantId, userId, capability])
+  @@index([tenantId, userId, actif])
+}
+
+/// Demande d'autorisation faite par une personne, qui remonte a l'admin pour
+/// approbation ou refus. Approuvee -> cree/active une Delegation.
+model DemandeAutorisation {
+  id           String   @id @default(uuid())
+  tenantId     String
+  userId       String
+  demandeurNom String
+  capability   String
+  message      String?
+  statut       String   @default("en_attente") // en_attente | approuve | refuse
+  decidePar    String?
+  decideLe     DateTime?
+  createdAt    DateTime @default(now())
+
+  tenant Client @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, statut])
+  @@index([tenantId, userId])
 }

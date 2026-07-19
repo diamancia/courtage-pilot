@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "source": "Table de Commissionnement SANAD (version actualisée) — taux compagnie réels.",
+    "regle_apport": "commission d'apport = taux_reel_du_produit × part_apporteur (0.5 = 50% par défaut). La part peut être fixée par le directeur pour chaque apporteur (User.partApporteur).",
+    "note_incendie": "Incendie = barème par tranches de prime (20/18/16/14/12%). Ici on retient 20% (risques simples, tranche de base) — affiner si besoin.",
+    "format": "taux en fraction (0.12 = 12 %)"
+  },
+  "part_apporteur_defaut": 0.5,
+  "taux_reel_par_produit": {
+    "auto_mono": 0.12,
+    "flotte_auto": 0.12,
+    "at": 0.15,
+    "rc_entreprise": 0.25,
+    "rc_pro": 0.25,
+    "rd_mono": 0.25,
+    "mrp": 0.25,
+    "mrh": 0.25,
+    "incendie": 0.20,
+    "rt": 0.175,
+    "maladie": 0.10,
+    "transport_maritime": 0.175,
+    "transport_ferroviaire": 0.175,
+    "transport_aerien": 0.175,
+    "rc_decennale": 0.15,
+    "trc": 0.175,
+    "autres_construction": 0.175,
+    "epargne_retraite": 0.03,
+    "epargne_education": 0.03,
+    "capitalisation": 0.05
+  },
+  "defaut_reel": 0.10
+}

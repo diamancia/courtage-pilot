@@ -18,6 +18,7 @@
     "classify": "tsx src/cli/classify.ts",
     "dry-run": "tsx src/cli/dry-run.ts --dry-run",
     "report": "tsx src/cli/report.ts",
+    "demo:persist": "tsx src/cli/demo-persist.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts"

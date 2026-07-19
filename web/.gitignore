@@ -1,0 +1,16 @@
+# dépendances / build
+node_modules
+.next
+out
+dist
+
+# env (secrets — NON commité)
+.env
+.env*.local
+
+# schéma Prisma : copie générée depuis ../prisma/schema.prisma (source de vérité)
+prisma/schema.prisma
+
+# divers
+*.log
+.DS_Store
