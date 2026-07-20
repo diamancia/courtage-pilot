@@ -168,7 +168,7 @@ export async function TachesModule({
   return (
     <>
       <div className="page-head">
-        <h1>Tâches & entretiens</h1>
+        <h1>Tâches & alertes</h1>
         <p>Vos tâches à traiter, celles que vous avez affectées, et le suivi des entretiens de votre équipe.</p>
       </div>
 

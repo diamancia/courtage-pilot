@@ -15,12 +15,12 @@ export default async function CabinetLayout({ children }: { children: React.Reac
 
   const nav: SideItem[] = [
     { href: '/cabinet/accueil', label: 'Tableau de bord', icon: 'dashboard' },
-    { href: '/cabinet/taches', label: 'Tâches & entretiens', icon: 'taches' },
+    { href: '/cabinet/taches', label: 'Tâches & alertes', icon: 'taches' },
     { href: '/cabinet/rapports-activite', label: 'Rapports d’activité', icon: 'courrier' },
     { href: '/cabinet/leads', label: 'Gestion prospects', icon: 'prospects' },
     { href: '/cabinet/clients', label: 'Gestion clients', icon: 'clients' },
     { href: '/cabinet/affaires', label: 'Finances & commissions', icon: 'finances' },
-    { href: '/cabinet/rapports', label: 'Analyses & statistiques', icon: 'rapports' },
+    { href: '/cabinet/rapports', label: 'Graphiques & indicateurs', icon: 'rapports' },
     { href: '/cabinet/parametres', label: 'Paramètres', icon: 'parametres', disabled: true },
   ];
 
