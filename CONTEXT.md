@@ -15,10 +15,7 @@ d'assurance (RMA Watanya, Maroc). Hiérarchie : Direction → Cabinet → Équip
 
 ## État (au 2026-07-04)
 - ✅ Scaffold TS complet, 37 tests passent, typecheck OK.
-- ✅ Supabase branché. **⚠️ NOUVELLE base depuis le 2026-07-19** : projet `njzxegemruqritlgnvnz`,
-  région **eu-west-1**, **Session pooler** (ancienne `uiqzdetxdxqbijkxlkxd`/eu-central-1 sauvegardée
-  dans `backups/old-supabase-url-2026-07-19.txt`). Rempli via `web/scripts/seed-nouvelle-base.mjs`
-  (10 cabinets + 6 comptes + listes) après `npm run prisma:seed` (socle). Base neuve = 0 affaire.
+- ✅ Supabase branché (projet `uiqzdetxdxqbijkxlkxd`, région eu-central-1, **Session pooler**).
 - ✅ Schéma poussé + seed (tenant PILOTE, 24 départements, 15 règles routage).
 - ✅ Chaîne end-to-end prouvée sur Supabase : `npm run demo:persist` → 8 EmailTraite + 4 Affaire.
 
