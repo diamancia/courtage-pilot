@@ -15,7 +15,8 @@ export default async function DirectionLayout({ children }: { children: React.Re
   }
 
   const nav: SideItem[] = [{ href: '/direction', label: 'Accueil', icon: 'dashboard', exact: true }];
-  nav.push({ href: '/direction/taches', label: 'Tâches & rapports', icon: 'taches' });
+  nav.push({ href: '/direction/taches', label: 'Tâches & entretiens', icon: 'taches' });
+  nav.push({ href: '/direction/rapports-activite', label: 'Rapports d’activité', icon: 'courrier' });
   if (can(session.role, 'dashboard')) nav.push({ href: '/direction/dashboard', label: 'Tableau de bord', icon: 'rapports' });
   if (can(session.role, 'tousCabinets')) nav.push({ href: '/direction/performance', label: 'Top cabinets', icon: 'performance' });
   nav.push({ href: '/direction/reception', label: 'Réception auto', icon: 'reception' });

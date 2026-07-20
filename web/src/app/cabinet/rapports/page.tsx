@@ -45,8 +45,8 @@ export default async function RapportsPage({
   if (!session.cabinetId) {
     return (
       <div className="page-head">
-        <h1>Rapports & analytiques</h1>
-        <p>Connectez-vous avec un rôle rattaché à un cabinet pour voir vos rapports.</p>
+        <h1>Analyses & statistiques</h1>
+        <p>Connectez-vous avec un rôle rattaché à un cabinet pour voir vos analyses.</p>
       </div>
     );
   }
@@ -163,7 +163,7 @@ export default async function RapportsPage({
   return (
     <>
       <div className="page-head">
-        <h1>Rapports & analytiques — {session.cabinetNom}</h1>
+        <h1>Analyses & statistiques — {session.cabinetNom}</h1>
         <p>Choisissez les indicateurs à afficher, et le type de graphe pour chaque section.</p>
       </div>
 

@@ -168,8 +168,8 @@ export async function TachesModule({
   return (
     <>
       <div className="page-head">
-        <h1>Tâches & rapports</h1>
-        <p>Vos tâches à traiter, celles que vous avez affectées, et la chaîne de rapports de votre équipe.</p>
+        <h1>Tâches & entretiens</h1>
+        <p>Vos tâches à traiter, celles que vous avez affectées, et le suivi des entretiens de votre équipe.</p>
       </div>
 
       {ok && <p className="badge ok" style={{ marginBottom: 16 }}>✓ {FLASH[ok] ?? 'Fait.'}</p>}

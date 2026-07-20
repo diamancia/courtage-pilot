@@ -55,6 +55,8 @@ model Client {
   delegations         Delegation[]
   demandesAutorisation DemandeAutorisation[]
   taches              Tache[]
+  rapports            Rapport[]
+  rapportMessages     RapportMessage[]
 }
 
 model User {
@@ -85,6 +87,9 @@ model User {
   affairesApportees Affaire[] @relation("AffaireApporteur")
   tachesRecues     Tache[]   @relation("TacheAssigneA")
   tachesAffectees  Tache[]   @relation("TacheCreePar")
+  rapportsEcrits   Rapport[] @relation("RapportAuteur")
+  rapportsRecus    Rapport[] @relation("RapportDestinataire")
+  rapportMessages  RapportMessage[] @relation("MessageAuteur")
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -114,6 +119,7 @@ model Cabinet {
   gestesCommerciaux   GesteCommercial[]
   derogation          Derogation?
   taches              Tache[]
+  rapports            Rapport[]
 
   @@unique([tenantId, code])
   @@index([tenantId])
@@ -636,4 +642,61 @@ model DemandeAutorisation {
 
   @@index([tenantId, statut])
   @@index([tenantId, userId])
+}
+
+// Rapport periodique remonte le long de la chaine de supervision.
+// L'auteur remplit des cases (chiffres auto-figes + difficultes, actions, besoins, moral),
+// l'envoie a son superieur direct qui lit et repond (fil de discussion facon mail).
+model Rapport {
+  id             String   @id @default(uuid())
+  tenantId       String
+  auteurId       String
+  destinataireId String   // superieur direct au moment de l'envoi
+  cabinetId      String?
+  type           String   @default("mensuel") // hebdo | mensuel
+  periodeLabel   String   // ex "Semaine 29 - 2026" ou "Juillet 2026"
+  periodeDebut   DateTime
+  periodeFin     DateTime
+  statut         String   @default("envoye") // envoye | lu | repondu | archive
+  // Chiffres figes au moment de l'envoi (snapshot, ne bougent plus)
+  caRealise      Float    @default(0)
+  nbAffaires     Int      @default(0)
+  nbLeads        Int      @default(0)
+  // Contenu rempli par l'auteur
+  difficultes    String?
+  actions        String[] @default([]) // codes actions correctives cochees
+  actionsTexte   String?
+  besoins        String?
+  moral          String?  // bien | moyen | difficile
+  envoyeLe       DateTime @default(now())
+  luLe           DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant       Client           @relation(fields: [tenantId], references: [id])
+  auteur       User             @relation("RapportAuteur", fields: [auteurId], references: [id])
+  destinataire User             @relation("RapportDestinataire", fields: [destinataireId], references: [id])
+  cabinet      Cabinet?         @relation(fields: [cabinetId], references: [id])
+  messages     RapportMessage[]
+
+  @@index([tenantId, destinataireId, statut])
+  @@index([tenantId, auteurId])
+  @@index([tenantId])
+}
+
+// Un message dans le fil de discussion d'un rapport (reponse du superieur ou de l'auteur).
+model RapportMessage {
+  id        String   @id @default(uuid())
+  tenantId  String
+  rapportId String
+  auteurId  String
+  corps     String
+  createdAt DateTime @default(now())
+
+  tenant  Client  @relation(fields: [tenantId], references: [id])
+  rapport Rapport @relation(fields: [rapportId], references: [id], onDelete: Cascade)
+  auteur  User    @relation("MessageAuteur", fields: [auteurId], references: [id])
+
+  @@index([tenantId, rapportId])
+  @@index([tenantId])
 }
