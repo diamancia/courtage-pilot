@@ -10,7 +10,7 @@ import { ThemeToggle } from './ThemeToggle';
 
 export type SideIcon =
   | 'dashboard' | 'prospects' | 'clients' | 'finances' | 'rapports' | 'parametres'
-  | 'performance' | 'reception' | 'flux' | 'apporteurs' | 'envois' | 'repertoire' | 'admin' | 'taches' | 'courrier';
+  | 'performance' | 'reception' | 'flux' | 'apporteurs' | 'envois' | 'repertoire' | 'admin' | 'taches' | 'courrier' | 'croise';
 
 export type SideItem = {
   href: string;
@@ -120,6 +120,12 @@ const ICONS: Record<SideIcon, ReactNode> = {
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
       <rect x="3" y="5" width="18" height="14" rx="2" {...S} />
       <path d="m3 7 9 6 9-6" {...S} />
+    </svg>
+  ),
+  croise: (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path d="M4 7h7v3l-2-2M20 17h-7v-3l2 2" {...S} />
+      <path d="M4 7c8 0 8 10 16 10M20 7C12 7 12 17 4 17" {...S} />
     </svg>
   ),
 };

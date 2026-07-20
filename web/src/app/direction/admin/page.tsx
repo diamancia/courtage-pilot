@@ -3,6 +3,9 @@ import { getSession } from '@/lib/session';
 import { can, ROLE_LABELS, ROLES, type Role } from '@/lib/roles';
 import { prisma } from '@/lib/prisma';
 import { CAPACITES_DELEGABLES, labelCapacite } from '@/lib/droits';
+import { BRANCHES } from '@/lib/products';
+import { getReglage, PRODUIT_LABEL } from '@/lib/ventes-croisees';
+import { enregistrerReglageVc } from '@/app/ventes-croisees/actions';
 import {
   toggleDerogation,
   creerUtilisateur,
@@ -49,6 +52,8 @@ export default async function AdminPage({
     }),
   ]);
 
+  const reglageVc = await getReglage(session.tenantId);
+
   const flash: Record<string, string> = {
     derogation: 'Dérogation mise à jour.',
     user: 'Compte mis à jour.',
@@ -56,6 +61,7 @@ export default async function AdminPage({
     approuve: 'Demande approuvée : droit accordé.',
     refuse: 'Demande refusée.',
     perimetre: 'Périmètre de visibilité mis à jour.',
+    vc_reglage: 'Réglage des ventes croisées enregistré.',
   };
   const cabinetsForSelect = cabinets;
   // Rôles réseau (voient les cabinets) — hors admin (qui voit toujours tout).
@@ -275,6 +281,40 @@ export default async function AdminPage({
             ))
           )}
         </div>
+      </section>
+
+      {/* ---------- Ventes croisées : seuil d'éligibilité + produits ---------- */}
+      <section className="section">
+        <header>
+          <h2>Ventes croisées (cross-sell)</h2>
+          <span className="count">seuil de prime + produits proposables</span>
+        </header>
+        <p style={{ padding: '12px 16px 0', margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
+          Un client signé dont la <strong>prime cumulée dépasse le seuil</strong> devient éligible : l’appli
+          propose alors au chargé de clientèle les produits ci-dessous qu’il ne détient pas encore.
+        </p>
+        <form action={enregistrerReglageVc} style={{ padding: 16, display: 'grid', gap: 14 }}>
+          <label className="field" style={{ margin: 0, maxWidth: 260 }}>
+            <span className="lbl">Seuil de prime (DH)</span>
+            <input type="number" name="seuilPrime" min={0} step={100} defaultValue={reglageVc.seuilPrime} />
+          </label>
+          <div className="field" style={{ margin: 0 }}>
+            <span className="lbl">Produits proposables en vente croisée</span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
+              {BRANCHES.flatMap((b) => b.produits).map((p) => (
+                <label key={p.code} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12 }}>
+                  <input type="checkbox" name="produits" value={p.code} defaultChecked={reglageVc.produits.includes(p.code)} style={{ width: 'auto' }} />
+                  {PRODUIT_LABEL[p.code] ?? p.label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+            <input type="checkbox" name="actif" defaultChecked={reglageVc.actif} style={{ width: 'auto' }} />
+            Ventes croisées activées
+          </label>
+          <div><button type="submit" className="btn">Enregistrer le réglage</button></div>
+        </form>
       </section>
 
       <section className="section">

@@ -57,6 +57,8 @@ model Client {
   taches              Tache[]
   rapports            Rapport[]
   rapportMessages     RapportMessage[]
+  reglageVenteCroisee ReglageVenteCroisee?
+  ventesCroisees      VenteCroisee[]
 }
 
 model User {
@@ -90,6 +92,7 @@ model User {
   rapportsEcrits   Rapport[] @relation("RapportAuteur")
   rapportsRecus    Rapport[] @relation("RapportDestinataire")
   rapportMessages  RapportMessage[] @relation("MessageAuteur")
+  ventesCroisees   VenteCroisee[] @relation("VenteCroiseeCreePar")
 
   @@unique([tenantId, email])
   @@index([tenantId])
@@ -120,6 +123,7 @@ model Cabinet {
   derogation          Derogation?
   taches              Tache[]
   rapports            Rapport[]
+  ventesCroisees      VenteCroisee[]
 
   @@unique([tenantId, code])
   @@index([tenantId])
@@ -698,5 +702,44 @@ model RapportMessage {
   auteur  User    @relation("MessageAuteur", fields: [auteurId], references: [id])
 
   @@index([tenantId, rapportId])
+  @@index([tenantId])
+}
+
+// Reglage des ventes croisees (cross-sell), un par tenant, fixe par l'administrateur.
+// seuilPrime = prime cumulee minimale d'un client pour devenir eligible ;
+// produits = codes des produits complementaires proposables au charge de clientele.
+model ReglageVenteCroisee {
+  id         String   @id @default(uuid())
+  tenantId   String   @unique
+  seuilPrime Float    @default(6000)
+  produits   String[] @default([])
+  actif      Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  tenant Client @relation(fields: [tenantId], references: [id])
+}
+
+// Opportunite de vente croisee ouverte par le charge de clientele pour un client
+// eligible, enrichie d'un commentaire, et remontee au responsable de cabinet.
+model VenteCroisee {
+  id             String   @id @default(uuid())
+  tenantId       String
+  cabinetId      String
+  clientNom      String
+  clientRef      String?  // leadId de reference du client
+  produitPropose String   // code produit complementaire propose
+  produitsActuels String[] @default([]) // produits deja detenus (contexte)
+  primeClient    Float    @default(0)   // prime cumulee du client au moment de la creation (snapshot)
+  statut         String   @default("proposee") // proposee | en_cours | concretisee | abandonnee
+  commentaire    String?  // enrichissement du charge de clientele
+  creeParId      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant  Client  @relation(fields: [tenantId], references: [id])
+  cabinet Cabinet @relation(fields: [cabinetId], references: [id])
+  creePar User    @relation("VenteCroiseeCreePar", fields: [creeParId], references: [id])
+
+  @@index([tenantId, cabinetId, statut])
   @@index([tenantId])
 }

@@ -19,6 +19,7 @@ export default async function CabinetLayout({ children }: { children: React.Reac
     { href: '/cabinet/rapports-activite', label: 'Rapports d’activité', icon: 'courrier' },
     { href: '/cabinet/leads', label: 'Gestion prospects', icon: 'prospects' },
     { href: '/cabinet/clients', label: 'Gestion clients', icon: 'clients' },
+    { href: '/cabinet/ventes-croisees', label: 'Ventes croisées', icon: 'croise' },
     { href: '/cabinet/affaires', label: 'Finances & commissions', icon: 'finances' },
     { href: '/cabinet/rapports', label: 'Graphiques & indicateurs', icon: 'rapports' },
     { href: '/cabinet/parametres', label: 'Paramètres', icon: 'parametres', disabled: true },
