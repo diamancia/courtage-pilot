@@ -44,12 +44,14 @@ export type LigneCabinet = {
 
 export async function calculerPerformance(
   tenantId: string,
-  opts: { filieres: string[]; campagne?: string; annee?: number },
+  opts: { filieres: string[]; campagne?: string; annee?: number; perimetre?: string[] },
 ): Promise<LigneCabinet[]> {
   const annee = opts.annee ?? new Date().getFullYear();
   const debut = new Date(annee, 0, 1);
   const fin = new Date(annee + 1, 0, 1);
   const inc = new Set(opts.filieres);
+  // Dérogation de visibilité : restreint aux cabinets autorisés (vide = tous).
+  const restr = opts.perimetre && opts.perimetre.length > 0 ? { in: opts.perimetre } : undefined;
 
   const [affaires, cabinets] = await Promise.all([
     prisma.affaire.findMany({
@@ -58,10 +60,11 @@ export async function calculerPerformance(
         prime: { not: null },
         createdAt: { gte: debut, lt: fin },
         ...(opts.campagne ? { campagne: opts.campagne } : {}),
+        ...(restr ? { cabinetId: restr } : {}),
       },
       select: { cabinetId: true, sousType: true, prime: true, createdAt: true },
     }),
-    prisma.cabinet.findMany({ where: { tenantId }, select: { id: true, nom: true, code: true } }),
+    prisma.cabinet.findMany({ where: { tenantId, ...(restr ? { id: restr } : {}) }, select: { id: true, nom: true, code: true } }),
   ]);
 
   const map = new Map<string, LigneCabinet>();

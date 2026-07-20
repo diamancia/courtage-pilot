@@ -66,6 +66,9 @@ model User {
   partApporteur       Float?   // part de commission d'apport fixee par le directeur (0.5 = 50%). Null = defaut config.
   // Roles : charge_clientele | responsable_cabinet | animateur_commercial | responsable_reseau | directeur_commercial | admin
   role                String   @default("charge_clientele")
+  // Perimetre de visibilite (derogation) : cabinetId autorises pour un role reseau.
+  // Vide = TOUS les cabinets (defaut). Non-vide = restreint a cette liste.
+  perimetreCabinets   String[] @default([])
   cabinetId           String?
   equipeId            String?
   googleOauthTokenRef String?

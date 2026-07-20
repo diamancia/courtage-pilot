@@ -10,6 +10,7 @@ import {
   FILIERE_LABEL,
   PRODUIT_LABEL,
 } from '@/lib/performance';
+import { perimetreDe } from '@/lib/perimetre';
 import { Histogram, Donut, LineChart, Gauge, topNplusAutres } from '@/components/Charts';
 
 export const dynamic = 'force-dynamic';
@@ -46,7 +47,8 @@ export default async function PerformancePage({
   const campagnes = await getOptions(session.tenantId, 'campagne');
   const campLabel = (code?: string) => (code ? (campagnes.find((c) => c.valeur === code)?.label ?? code) : null);
 
-  const lignes = await calculerPerformance(session.tenantId, { filieres, campagne: camp });
+  const perimetre = await perimetreDe(session);
+  const lignes = await calculerPerformance(session.tenantId, { filieres, campagne: camp, perimetre });
   const tri = [...lignes].sort((a, b) =>
     vue === 'tro' ? (b.troPct ?? -1) - (a.troPct ?? -1) : b.prime - a.prime,
   );

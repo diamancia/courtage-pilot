@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getSession } from '@/lib/session';
 import { getFluxData } from '@/lib/flux';
+import { perimetreDe } from '@/lib/perimetre';
 import { estCritique } from '@/lib/keywords';
 import { ORIGINE_FLUX_OPTIONS, STATUT_DEMANDE_OPTIONS } from '@/lib/products';
 import { typeLabel, formatDateTime, origineFluxLabel } from '@/lib/format';
@@ -24,7 +25,8 @@ export default async function FluxPage({
   const session = (await getSession())!; // garanti par le layout
   const { origine, ok } = await searchParams;
   const origineActive = ORIGINE_FLUX_OPTIONS.some((o) => o.code === origine) ? origine! : null;
-  const { emails, affaires, kpis, typeBreakdown } = await getFluxData(session.tenantId, origineActive);
+  const perimetre = await perimetreDe(session);
+  const { emails, affaires, kpis, typeBreakdown } = await getFluxData(session.tenantId, origineActive, perimetre);
 
   return (
     <>

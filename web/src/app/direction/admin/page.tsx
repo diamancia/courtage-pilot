@@ -11,6 +11,7 @@ import {
   retirerDelegation,
   approuverDemande,
   refuserDemande,
+  fixerPerimetre,
 } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -54,8 +55,11 @@ export default async function AdminPage({
     delegation: 'Droit délégué mis à jour.',
     approuve: 'Demande approuvée : droit accordé.',
     refuse: 'Demande refusée.',
+    perimetre: 'Périmètre de visibilité mis à jour.',
   };
   const cabinetsForSelect = cabinets;
+  // Rôles réseau (voient les cabinets) — hors admin (qui voit toujours tout).
+  const usersReseau = users.filter((u) => u.role !== 'admin' && can(u.role as Role, 'tousCabinets'));
 
   return (
     <>
@@ -231,6 +235,45 @@ export default async function AdminPage({
               })}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* ---------- Périmètre de visibilité (dérogation par cabinet) ---------- */}
+      <section className="section">
+        <header>
+          <h2>Périmètre de visibilité (dérogation)</h2>
+          <span className="count">quels cabinets chaque superviseur peut voir</span>
+        </header>
+        <p style={{ padding: '12px 16px 0', margin: 0, fontSize: 12, color: 'var(--text-muted)' }}>
+          Coché = autorisé. <strong>Aucune case cochée = accès à TOUS les cabinets</strong> (par défaut).
+          S’applique aux écrans Flux et Top cabinets.
+        </p>
+        <div style={{ padding: 16, display: 'grid', gap: 16 }}>
+          {usersReseau.length === 0 ? (
+            <div className="empty">Aucun compte réseau à restreindre.</div>
+          ) : (
+            usersReseau.map((u) => (
+              <form key={u.id} action={fixerPerimetre} style={{ borderTop: '1px solid var(--border)', paddingTop: 12 }}>
+                <input type="hidden" name="userId" value={u.id} />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <strong>{u.nom ?? u.email}</strong>
+                  <span className="badge neutral">{ROLE_LABELS[u.role as Role] ?? u.role}</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {u.perimetreCabinets.length === 0 ? 'voit tous les cabinets' : `restreint à ${u.perimetreCabinets.length} cabinet(s)`}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '10px 0' }}>
+                  {cabinets.map((c) => (
+                    <label key={c.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12 }}>
+                      <input type="checkbox" name="cabinetId" value={c.id} defaultChecked={u.perimetreCabinets.includes(c.id)} style={{ width: 'auto' }} />
+                      {c.ville ? `${c.ville} — ` : ''}{c.nom}
+                    </label>
+                  ))}
+                </div>
+                <button type="submit" className="btn ghost" style={{ padding: '4px 12px', fontSize: 12 }}>Enregistrer le périmètre</button>
+              </form>
+            ))
+          )}
         </div>
       </section>
 

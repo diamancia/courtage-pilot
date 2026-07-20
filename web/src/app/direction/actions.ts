@@ -30,6 +30,24 @@ async function requireHabilitations() {
   return session!;
 }
 
+// Fixer le périmètre de visibilité (dérogation) d'un rôle réseau : admin/directeur.
+// Cases cochées vides = TOUS les cabinets (aucune restriction).
+export async function fixerPerimetre(formData: FormData) {
+  const s = await requireHabilitations();
+  const userId = String(formData.get('userId') ?? '');
+  const u = await prisma.user.findFirst({ where: { id: userId, tenantId: s.tenantId } });
+  if (!u) redirect('/direction/admin?error=user');
+  const demandes = formData.getAll('cabinetId').map(String).filter(Boolean);
+  // On ne garde que des cabinets réels du tenant (sécurité).
+  const valides = await prisma.cabinet.findMany({
+    where: { tenantId: s.tenantId, id: { in: demandes } },
+    select: { id: true },
+  });
+  await prisma.user.update({ where: { id: userId }, data: { perimetreCabinets: valides.map((c) => c.id) } });
+  revalidatePath('/direction/admin');
+  redirect('/direction/admin?ok=perimetre');
+}
+
 // Gestion des commissions (part des apporteurs) : capacité 'commissions'.
 async function requireCommissions() {
   const session = await getSession();
