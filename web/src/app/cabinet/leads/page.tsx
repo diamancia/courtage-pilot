@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatDH } from '@/lib/format';
 import { getSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
 import { aDroit } from '@/lib/droits';
@@ -20,9 +21,6 @@ function statutBadge(statut: string) {
   return <span className={`badge ${cls[statut] ?? 'neutral'}`}>{STATUT_LABEL[statut] ?? statut}</span>;
 }
 
-function dh(n: number | null | undefined) {
-  return n ? `${n.toLocaleString('fr-FR')} DH` : '—';
-}
 
 export default async function LeadsPage({
   searchParams,
@@ -197,7 +195,7 @@ export default async function LeadsPage({
                     <td>{l.nom}{l.contact ? <div className="mono" style={{ fontSize: 11 }}>{l.contact}</div> : null}</td>
                     <td>{l.produitVise ?? '—'}</td>
                     <td>{sourceLabel(l.source)}</td>
-                    <td>{dh(l.montantPotentiel)}</td>
+                    <td>{formatDH(l.montantPotentiel)}</td>
                     <td>{l.typeClient === 'existant' ? 'Existant' : 'Nouveau'}</td>
                     <td>{l._count.relances}</td>
                     <td>{statutBadge(l.statut)}</td>

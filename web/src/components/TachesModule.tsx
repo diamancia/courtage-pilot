@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatDH } from '@/lib/format';
 import { prisma } from '@/lib/prisma';
 import type { Session } from '@/lib/session';
 import { ROLE_LABELS, rolesSubordonnes, can, type Role } from '@/lib/roles';
@@ -48,9 +49,6 @@ function fdate(d: Date | null) {
   return d ? d.toLocaleDateString('fr-FR') : '—';
 }
 
-function dh(n: number) {
-  return `${Math.round(n).toLocaleString('fr-FR')} DH`;
-}
 
 // Lien « Ajouter à Google Calendar » (pré-rempli, sans OAuth : s'ouvre dans le
 // navigateur de la personne, elle valide elle-même l'événement).
@@ -212,8 +210,8 @@ export async function TachesModule({
                 {signaux.map((s) => (
                   <tr key={s.cabinetId}>
                     <td><strong>{s.cabinetNom}</strong></td>
-                    <td>{dh(s.caN)}</td>
-                    <td>{dh(s.caN1)}</td>
+                    <td>{formatDH(s.caN)}</td>
+                    <td>{formatDH(s.caN1)}</td>
                     <td><span className="badge danger">▼ {Math.abs(s.pct)} %</span></td>
                     <td>{ROLE_LABELS[s.niveau]}</td>
                   </tr>

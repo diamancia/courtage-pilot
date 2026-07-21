@@ -1,9 +1,8 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
 import { homePath } from '@/lib/roles';
 
 export default async function Home() {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   redirect(homePath(session.role));
 }

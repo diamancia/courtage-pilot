@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
 import { can } from '@/lib/roles';
 import { getOptions } from '@/lib/options';
 import {
@@ -33,8 +33,7 @@ export default async function PerformancePage({
 }: {
   searchParams: Promise<{ vue?: string; f?: string | string[]; camp?: string; applied?: string }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   if (!can(session.role, 'tousCabinets')) redirect('/direction/flux');
 
   const params = await searchParams;

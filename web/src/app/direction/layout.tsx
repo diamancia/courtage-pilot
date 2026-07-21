@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
 import { estRoleReseau, estRoleCabinet, can, ROLE_LABELS } from '@/lib/roles';
 import { CAPACITES_DELEGABLES } from '@/lib/droits';
 import { Sidebar, type SideItem } from '@/components/Sidebar';
@@ -7,8 +7,7 @@ import { DemandeAutorisationFooter } from '@/components/DemandeAutorisationFoote
 
 // Espace réseau : animateur, responsable_reseau, directeur, admin. Barre latérale.
 export default async function DirectionLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   if (!estRoleReseau(session.role)) {
     // Un rôle purement cabinet n'a rien à faire ici.
     redirect(estRoleCabinet(session.role) ? '/cabinet' : '/login');

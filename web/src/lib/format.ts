@@ -1,5 +1,10 @@
 // Helpers d'affichage FR — libellés lisibles pour les codes techniques.
 
+/** Montant en dirhams, format FR (— si null/undefined ; 0 -> « 0 DH »). Source unique. */
+export function formatDH(n: number | null | undefined): string {
+  return n == null ? '—' : `${Math.round(n).toLocaleString('fr-FR')} DH`;
+}
+
 const TYPE_LABELS: Record<string, string> = {
   reporting_branche: 'Reporting branche',
   synergie_leads: 'Synergie / leads',

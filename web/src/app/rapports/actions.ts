@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { getSession, type Session } from '@/lib/session';
+import { requireSession, type Session } from '@/lib/session';
 import { estRoleReseau } from '@/lib/roles';
 import { ACTIONS_CORRECTIVES } from '@/lib/actions-correctives';
 import { superieurDirect, periodeCourante, chiffresPeriode } from '@/lib/rapports';
@@ -17,8 +17,7 @@ function basePath(session: Session): string {
 }
 
 async function requireNamed(): Promise<Session & { userId: string }> {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   if (!session!.userId) redirect(`${basePath(session!)}?error=compte`);
   return session as Session & { userId: string };
 }

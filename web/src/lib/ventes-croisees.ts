@@ -1,15 +1,12 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { BRANCHES } from '@/lib/products';
 
 // Helpers « Ventes croisées » (cross-sell).
 // Un client signé = un Lead au statut « réalisé » (nom + produit + prime = montantPotentiel).
 // L'admin fixe un SEUIL de prime : au-dessus, le client devient éligible et l'appli
 // propose au chargé de clientèle les produits complémentaires qu'il ne détient pas encore.
 
-export const PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
-  BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, p.label])),
-);
+export { PRODUIT_LABEL } from '@/lib/products';
 
 // Produits complémentaires proposés par défaut (l'admin peut changer la liste).
 export const PRODUITS_CROSS_SELL_DEFAUT = ['maladie', 'mrh', 'mrp', 'epargne_retraite'];

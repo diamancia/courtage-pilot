@@ -1,26 +1,21 @@
 import Link from 'next/link';
+import { formatDH } from '@/lib/format';
 import { getSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
 import { getOptions, LISTE } from '@/lib/options';
-import { BRANCHES } from '@/lib/products';
+import { BRANCHES, PRODUIT_LABEL } from '@/lib/products';
 import { calculerCommission, tauxApport, partApporteur, PART_DEFAUT } from '@/lib/commissions';
 import { Donut, Histogram } from '@/components/Charts';
 import { creerAffaireApportee, supprimerAffaireApportee } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-const PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
-  BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, p.label])),
-);
 const STATUT_OPTIONS = [
   { code: 'gagnee', label: 'Gagnée' },
   { code: 'en_cours', label: 'En cours' },
   { code: 'perdue', label: 'Perdue' },
 ];
 
-function dh(n: number | null | undefined) {
-  return n ? `${n.toLocaleString('fr-FR')} DH` : '—';
-}
 
 export default async function AffairesPage({
   searchParams,
@@ -104,8 +99,8 @@ export default async function AffairesPage({
 
       <div className="kpi-grid">
         <div className="kpi"><div className="label">Affaires</div><div className="value">{affaires.length}</div></div>
-        <div className="kpi"><div className="label">Prime totale</div><div className="value">{dh(totalPrime)}</div></div>
-        <div className="kpi"><div className="label">Commission totale</div><div className="value">{dh(Math.round(totalCommission))}</div></div>
+        <div className="kpi"><div className="label">Prime totale</div><div className="value">{formatDH(totalPrime)}</div></div>
+        <div className="kpi"><div className="label">Commission totale</div><div className="value">{formatDH(Math.round(totalCommission))}</div></div>
       </div>
 
       {affaires.length > 0 && (
@@ -208,9 +203,9 @@ export default async function AffairesPage({
                     <td>{a.createdAt.toLocaleDateString('fr-FR')}</td>
                     <td>{a.sousType ? (PRODUIT_LABEL[a.sousType] ?? a.sousType) : '—'}</td>
                     <td>{campLabel(a.campagne)}</td>
-                    <td>{dh(a.prime)}</td>
+                    <td>{formatDH(a.prime)}</td>
                     <td>{(tauxApport(a.sousType, maPart) * 100).toFixed(1)} %</td>
-                    <td><strong>{dh(Math.round(calculerCommission(a.sousType, a.prime, maPart)))}</strong></td>
+                    <td><strong>{formatDH(Math.round(calculerCommission(a.sousType, a.prime, maPart)))}</strong></td>
                     <td>{STATUT_OPTIONS.find((s) => s.code === a.statut)?.label ?? a.statut}</td>
                     <td>
                       <form action={supprimerAffaireApportee}>

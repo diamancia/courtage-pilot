@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { formatDH } from '@/lib/format';
+import { requireSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
-import { BRANCHES } from '@/lib/products';
+import { PRODUIT_LABEL } from '@/lib/products';
 import { calculerCommission } from '@/lib/commissions';
 import { indicateursCles } from '@/lib/indicateurs';
 import { HubCards, type HubItem } from '@/components/HubCards';
@@ -12,13 +13,7 @@ const MOIS_COURT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 
 
 export const dynamic = 'force-dynamic';
 
-const PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
-  BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, p.label])),
-);
 
-function dh(n: number | null | undefined) {
-  return n ? `${Math.round(n).toLocaleString('fr-FR')} DH` : '0 DH';
-}
 
 // Statut du lead → libellé + prochaine action suggérée (pas de champ dédié : dérivé).
 const STATUT_INFO: Record<string, { label: string; badge: string; action: string }> = {
@@ -29,8 +24,7 @@ const STATUT_INFO: Record<string, { label: string; badge: string; action: string
 };
 
 export default async function CabinetAccueil() {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
 
   // Sans cabinet rattaché (connexion par rôle réseau), on garde un accueil simple.
   if (!session.cabinetId) {
@@ -131,7 +125,7 @@ export default async function CabinetAccueil() {
       desc: 'Suivre le parcours, de la prise de contact à la signature',
       icon: 'leads',
       tone: 0,
-      stat: `${dh(caPrevisionnel)} · ${actifs.length} dossiers`,
+      stat: `${formatDH(caPrevisionnel)} · ${actifs.length} dossiers`,
       cta: 'Voir le pipeline',
     },
     {
@@ -140,7 +134,7 @@ export default async function CabinetAccueil() {
       desc: 'Vos affaires apportées et commissions gagnées',
       icon: 'commissions',
       tone: 2,
-      stat: `${dh(commissionsMois)} ce mois`,
+      stat: `${formatDH(commissionsMois)} ce mois`,
       cta: 'Voir le relevé',
     },
   ];
@@ -159,7 +153,7 @@ export default async function CabinetAccueil() {
       <div className="kpi-grid kpi-grid--4">
         <div className="kpi">
           <div className="label">💰 CA prévisionnel</div>
-          <div className="value">{dh(caPrevisionnel)}</div>
+          <div className="value">{formatDH(caPrevisionnel)}</div>
         </div>
         <div className="kpi">
           <div className="label">📈 Taux de conversion</div>
@@ -171,7 +165,7 @@ export default async function CabinetAccueil() {
         </div>
         <div className="kpi">
           <div className="label">🏆 Commissions (mois)</div>
-          <div className="value">{dh(commissionsMois)}</div>
+          <div className="value">{formatDH(commissionsMois)}</div>
         </div>
       </div>
 
@@ -235,7 +229,7 @@ export default async function CabinetAccueil() {
                         {l.contact ? <div className="mono" style={{ fontSize: 11 }}>{l.contact}</div> : null}
                       </td>
                       <td>{l.produitVise ? (PRODUIT_LABEL[l.produitVise] ?? l.produitVise) : '—'}</td>
-                      <td><span className="money">{dh(l.montantPotentiel)}</span></td>
+                      <td><span className="money">{formatDH(l.montantPotentiel)}</span></td>
                       <td><span className={`badge ${info.badge}`}>{info.label}</span></td>
                       <td>{info.action}</td>
                     </tr>

@@ -19,6 +19,16 @@ export const PRODUIT_CODES: Set<string> = new Set(
   BRANCHES.flatMap((b) => b.produits.map((p) => p.code)),
 );
 
+/** code produit -> libellé lisible (source unique — ne pas redéfinir ailleurs). */
+export const PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
+  BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, p.label])),
+);
+
+/** Libellé d'un code produit (— si absent/null). */
+export function produitLabel(code: string | null | undefined): string {
+  return code ? (PRODUIT_LABEL[code] ?? code) : '—';
+}
+
 /** code produit -> clé de branche (les règles de routage sont clés par branche). */
 export const PRODUIT_TO_BRANCHE: Record<string, string> = Object.fromEntries(
   BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, b.key])),

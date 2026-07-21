@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import type { Role } from './roles';
 
 // -----------------------------------------------------------------------------
@@ -71,6 +72,13 @@ export function parseSession(token: string | undefined): Session | null {
 export async function getSession(): Promise<Session | null> {
   const store = await cookies();
   return parseSession(store.get(SESSION_COOKIE)?.value);
+}
+
+/** Session courante, ou redirection vers /login si absente. À utiliser en tête de page/action. */
+export async function requireSession(): Promise<Session> {
+  const session = await getSession();
+  if (!session) redirect('/login');
+  return session!;
 }
 
 /** Écrit le cookie de session (à appeler dans une Server Action / Route Handler). */

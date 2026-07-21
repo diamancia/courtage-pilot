@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { formatDH } from '@/lib/format';
+import { requireSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
 import {
   getReglage,
@@ -22,9 +23,6 @@ const ERREURS: Record<string, string> = {
   droit: 'Opportunité introuvable.',
 };
 
-function dh(n: number | null | undefined) {
-  return n ? `${Math.round(n).toLocaleString('fr-FR')} DH` : '—';
-}
 function prodLabel(code: string) {
   return PRODUIT_LABEL[code] ?? code;
 }
@@ -38,8 +36,7 @@ export default async function VentesCroiseesPage({
 }: {
   searchParams: Promise<{ ok?: string; error?: string }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   if (!session.cabinetId) {
     return (
       <div className="page-head">
@@ -76,7 +73,7 @@ export default async function VentesCroiseesPage({
       <div className="kpi-grid kpi-grid--3" style={{ marginBottom: 20 }}>
         <div className="kpi"><div className="label">🎯 Clients éligibles</div><div className="value">{eligibles.length}</div></div>
         <div className="kpi"><div className="label">📨 Opportunités ouvertes</div><div className="value">{ouvertes}</div></div>
-        <div className="kpi"><div className="label">💰 Seuil d’éligibilité</div><div className="value">{dh(reglage.seuilPrime)}</div></div>
+        <div className="kpi"><div className="label">💰 Seuil d’éligibilité</div><div className="value">{formatDH(reglage.seuilPrime)}</div></div>
       </div>
 
       {!reglage.actif && (
@@ -89,12 +86,12 @@ export default async function VentesCroiseesPage({
       <section className="section">
         <header>
           <h2>Clients éligibles</h2>
-          <span className="count">prime cumulée ≥ {dh(reglage.seuilPrime)}</span>
+          <span className="count">prime cumulée ≥ {formatDH(reglage.seuilPrime)}</span>
         </header>
         {eligibles.length === 0 ? (
           <div className="empty">
             Aucun client éligible pour l’instant. Un client signé dont la prime cumulée dépasse{' '}
-            {dh(reglage.seuilPrime)} apparaîtra ici avec les produits complémentaires à lui proposer.
+            {formatDH(reglage.seuilPrime)} apparaîtra ici avec les produits complémentaires à lui proposer.
           </div>
         ) : (
           <div className="table-wrap">
@@ -108,7 +105,7 @@ export default async function VentesCroiseesPage({
                 {eligibles.map((c) => (
                   <tr key={c.ref}>
                     <td><strong>{c.nom}</strong></td>
-                    <td><span className="money">{dh(c.primeTotale)}</span></td>
+                    <td><span className="money">{formatDH(c.primeTotale)}</span></td>
                     <td style={{ fontSize: 12 }}>
                       {c.produitsDetenus.length ? c.produitsDetenus.map(prodLabel).join(', ') : '—'}
                     </td>
@@ -168,7 +165,7 @@ export default async function VentesCroiseesPage({
                   <tr key={o.id}>
                     <td><strong>{o.clientNom}</strong></td>
                     <td>{prodLabel(o.produitPropose)}</td>
-                    <td><span className="money">{dh(o.primeClient)}</span></td>
+                    <td><span className="money">{formatDH(o.primeClient)}</span></td>
                     <td style={{ fontSize: 12 }}>{o.creePar.nom ?? o.creePar.email}<div style={{ color: 'var(--text-muted)', fontSize: 11 }}>{o.createdAt.toLocaleDateString('fr-FR')}</div></td>
                     <td>{badge(o.statut)}</td>
                     <td className="wrap" style={{ whiteSpace: 'normal', minWidth: 240 }}>

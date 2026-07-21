@@ -1,24 +1,18 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { formatDH } from '@/lib/format';
+import { requireSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
 import { getOptions, LISTE } from '@/lib/options';
-import { BRANCHES } from '@/lib/products';
+import { PRODUIT_LABEL } from '@/lib/products';
 
 export const dynamic = 'force-dynamic';
 
-const PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
-  BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, p.label])),
-);
 
-function dh(n: number | null | undefined) {
-  return n ? `${Math.round(n).toLocaleString('fr-FR')} DH` : '—';
-}
 
 // Gestion clients (v1) : un « client » = un prospect signé (lead au statut « réalisé »).
 // Une vraie section clients (contrats, renouvellements) viendra plus tard.
 export default async function ClientsPage() {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
 
   if (!session.cabinetId) {
     return (
@@ -50,7 +44,7 @@ export default async function ClientsPage() {
 
       <div className="kpi-grid kpi-grid--4">
         <div className="kpi"><div className="label">👤 Clients signés</div><div className="value">{clients.length}</div></div>
-        <div className="kpi"><div className="label">💰 CA signé (cumulé)</div><div className="value">{dh(totalCa)}</div></div>
+        <div className="kpi"><div className="label">💰 CA signé (cumulé)</div><div className="value">{formatDH(totalCa)}</div></div>
       </div>
 
       <section className="section">
@@ -79,7 +73,7 @@ export default async function ClientsPage() {
                     <td>{c.nom}</td>
                     <td>{c.contact ?? '—'}{c.telephone ? <div className="mono" style={{ fontSize: 11 }}>{c.telephone}</div> : null}</td>
                     <td>{c.produitVise ? (PRODUIT_LABEL[c.produitVise] ?? c.produitVise) : '—'}</td>
-                    <td><span className="money">{dh(c.montantPotentiel)}</span></td>
+                    <td><span className="money">{formatDH(c.montantPotentiel)}</span></td>
                     <td>{sourceLabel(c.source)}</td>
                     <td>{c.updatedAt.toLocaleDateString('fr-FR')}</td>
                   </tr>

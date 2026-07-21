@@ -10,9 +10,7 @@ import { objectifCabinet } from './objectifs';
 export const FILIERES = BRANCHES.map((b) => ({ key: b.key, label: b.label }));
 export const FILIERE_KEYS = FILIERES.map((f) => f.key);
 export const FILIERE_LABEL: Record<string, string> = Object.fromEntries(FILIERES.map((f) => [f.key, f.label]));
-export const PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
-  BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, p.label])),
-);
+export { PRODUIT_LABEL } from './products';
 
 // Rapprochement des 9 filières fines avec les 3 grands groupes des objectifs
 // (config/cabinets.json : auto / dommage / personne) — nécessaire pour le TRO.

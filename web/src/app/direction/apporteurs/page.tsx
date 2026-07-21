@@ -1,22 +1,17 @@
 import { redirect } from 'next/navigation';
+import { formatDH } from '@/lib/format';
 import { getSession } from '@/lib/session';
 import { can, ROLE_LABELS, type Role } from '@/lib/roles';
 import { prisma } from '@/lib/prisma';
 import { getOptions } from '@/lib/options';
-import { BRANCHES } from '@/lib/products';
+import { PRODUIT_LABEL } from '@/lib/products';
 import { calculerCommission, partApporteur } from '@/lib/commissions';
 import { Donut, Histogram } from '@/components/Charts';
 import { fixerPartApporteur } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
-const PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
-  BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, p.label])),
-);
 
-function dh(n: number) {
-  return n ? `${Math.round(n).toLocaleString('fr-FR')} DH` : '—';
-}
 
 export default async function ApporteursPage({
   searchParams,
@@ -94,8 +89,8 @@ export default async function ApporteursPage({
       <div className="kpi-grid">
         <div className="kpi"><div className="label">Apporteurs</div><div className="value">{lignes.length}</div></div>
         <div className="kpi"><div className="label">Affaires apportées</div><div className="value">{affaires.length}</div></div>
-        <div className="kpi"><div className="label">Prime portefeuille</div><div className="value">{dh(totPrime)}</div></div>
-        <div className="kpi"><div className="label">Commissions totales</div><div className="value">{dh(totCommission)}</div></div>
+        <div className="kpi"><div className="label">Prime portefeuille</div><div className="value">{formatDH(totPrime)}</div></div>
+        <div className="kpi"><div className="label">Commissions totales</div><div className="value">{formatDH(totCommission)}</div></div>
       </div>
 
       {lignes.length > 0 && (
@@ -134,7 +129,7 @@ export default async function ApporteursPage({
                     <td>{l.role ? (ROLE_LABELS[l.role as Role] ?? l.role) : '—'}</td>
                     <td>{l.cabinet}</td>
                     <td>{l.nb}</td>
-                    <td>{dh(l.prime)}</td>
+                    <td>{formatDH(l.prime)}</td>
                     <td>
                       {l.userId && peutEditer ? (
                         <form action={fixerPartApporteur} style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
@@ -153,7 +148,7 @@ export default async function ApporteursPage({
                         <span>{Math.round(partApporteur(l.part) * 100)} %{l.part == null ? ' (défaut)' : ''}</span>
                       )}
                     </td>
-                    <td><strong>{dh(l.commission)}</strong></td>
+                    <td><strong>{formatDH(l.commission)}</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -180,8 +175,8 @@ export default async function ApporteursPage({
                     <td>{a.cabinet?.nom ?? '—'}</td>
                     <td>{a.sousType ? (PRODUIT_LABEL[a.sousType] ?? a.sousType) : '—'}</td>
                     <td>{campLabel(a.campagne)}</td>
-                    <td>{dh(a.prime ?? 0)}</td>
-                    <td><strong>{dh(calculerCommission(a.sousType, a.prime, a.apporteur?.partApporteur ?? null))}</strong></td>
+                    <td>{formatDH(a.prime ?? 0)}</td>
+                    <td><strong>{formatDH(calculerCommission(a.sousType, a.prime, a.apporteur?.partApporteur ?? null))}</strong></td>
                   </tr>
                 ))}
               </tbody>

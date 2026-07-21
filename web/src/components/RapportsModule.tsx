@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { formatDH } from '@/lib/format';
 import type { Session } from '@/lib/session';
 import { ROLE_LABELS, type Role } from '@/lib/roles';
 import { ACTIONS_CORRECTIVES } from '@/lib/actions-correctives';
@@ -34,9 +35,6 @@ function fdate(d: Date | null) {
 function fdatetime(d: Date) {
   return d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
-function dh(n: number) {
-  return `${Math.round(n).toLocaleString('fr-FR')} DH`;
-}
 
 function badgeStatut(statut: string) {
   const b = STATUT_RAPPORT_BADGE[statut] ?? STATUT_RAPPORT_BADGE.envoye;
@@ -48,7 +46,7 @@ function CorpsRapport({ r }: { r: RapportComplet }) {
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       <div className="kpi-grid kpi-grid--3">
-        <div className="kpi"><div className="label">💰 CA réalisé</div><div className="value">{dh(r.caRealise)}</div></div>
+        <div className="kpi"><div className="label">💰 CA réalisé</div><div className="value">{formatDH(r.caRealise)}</div></div>
         <div className="kpi"><div className="label">📄 Affaires</div><div className="value">{r.nbAffaires}</div></div>
         <div className="kpi"><div className="label">🎯 Leads</div><div className="value">{r.nbLeads}</div></div>
       </div>

@@ -1,11 +1,9 @@
 import type { IndicateursCles } from '@/lib/indicateurs';
+import { formatDH } from '@/lib/format';
 
 // Bande des 3 indicateurs de tête (TRO · CA du mois · croissance vs an dernier).
 // Chiffres fortement contrastés + flèche de tendance colorée.
 
-function dh(n: number) {
-  return `${Math.round(n).toLocaleString('fr-FR')} DH`;
-}
 
 export function IndicateursTete({ ind }: { ind: IndicateursCles }) {
   const croissancePositive = ind.croissanceNb >= 0;
@@ -23,7 +21,7 @@ export function IndicateursTete({ ind }: { ind: IndicateursCles }) {
 
       <div className="kpi">
         <div className="label">💰 CA du mois</div>
-        <div className="value">{dh(ind.caMois)}</div>
+        <div className="value">{formatDH(ind.caMois)}</div>
         <div className="kpi-note">primes réalisées ce mois-ci</div>
       </div>
 

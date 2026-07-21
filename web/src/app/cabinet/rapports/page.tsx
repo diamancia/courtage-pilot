@@ -1,9 +1,9 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
 import { prisma } from '@/lib/prisma';
-import { BRANCHES } from '@/lib/products';
+import { PRODUIT_LABEL } from '@/lib/products';
 import { calculerCommission } from '@/lib/commissions';
 import { indicateursCles } from '@/lib/indicateurs';
 import { getOptions, LISTE } from '@/lib/options';
@@ -12,9 +12,6 @@ import { Donut, Histogram, LineChart, Gauge, topNplusAutres, type Datum } from '
 export const dynamic = 'force-dynamic';
 
 const MOIS_COURT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
-const PRODUIT_LABEL: Record<string, string> = Object.fromEntries(
-  BRANCHES.flatMap((b) => b.produits.map((p) => [p.code, p.label])),
-);
 const STATUT_LABEL: Record<string, string> = {
   dans_le_pipe: 'Dans le pipe',
   en_negociation: 'En négociation',
@@ -40,8 +37,7 @@ export default async function RapportsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   if (!session.cabinetId) {
     return (
       <div className="page-head">

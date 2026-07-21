@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
 import { RapportsModule } from '@/components/RapportsModule';
 
 export const dynamic = 'force-dynamic';
@@ -9,8 +9,7 @@ export default async function RapportsActiviteCabinetPage({
 }: {
   searchParams: Promise<{ ok?: string; error?: string; ouvrir?: string }>;
 }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   const { ok, error, ouvrir } = await searchParams;
   return <RapportsModule session={session} ok={ok} error={error} ouvrir={ouvrir} />;
 }

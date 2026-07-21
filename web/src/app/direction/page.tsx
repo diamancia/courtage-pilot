@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
 import { can } from '@/lib/roles';
 import { indicateursCles } from '@/lib/indicateurs';
 import { HubCards, type HubItem } from '@/components/HubCards';
@@ -8,8 +8,7 @@ import { IndicateursTete } from '@/components/IndicateursTete';
 export const dynamic = 'force-dynamic';
 
 export default async function DirectionAccueil() {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
 
   const ind = await indicateursCles(session.tenantId); // réseau entier
 

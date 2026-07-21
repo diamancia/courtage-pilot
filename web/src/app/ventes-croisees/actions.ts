@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
 import { can } from '@/lib/roles';
 import { PRODUIT_CODES } from '@/lib/products';
 
@@ -15,8 +15,7 @@ import { PRODUIT_CODES } from '@/lib/products';
 const STATUTS_VC = new Set(['proposee', 'en_cours', 'concretisee', 'abandonnee']);
 
 export async function enregistrerReglageVc(formData: FormData) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   if (!can(session.role, 'habilitations')) redirect('/direction/admin?error=droit');
 
   const seuilRaw = Number(String(formData.get('seuilPrime') ?? '').replace(',', '.'));
@@ -34,8 +33,7 @@ export async function enregistrerReglageVc(formData: FormData) {
 }
 
 export async function creerVenteCroisee(formData: FormData) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   const back = '/cabinet/ventes-croisees';
   if (!session.cabinetId) redirect(`${back}?error=cabinet`);
   if (!session.userId) redirect(`${back}?error=compte`);
@@ -68,8 +66,7 @@ export async function creerVenteCroisee(formData: FormData) {
 }
 
 export async function mettreAJourVc(formData: FormData) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   const back = '/cabinet/ventes-croisees';
   if (!session.cabinetId) redirect(`${back}?error=cabinet`);
 

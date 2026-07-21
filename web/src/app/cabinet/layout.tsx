@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/session';
+import { requireSession } from '@/lib/session';
 import { estRoleCabinet, estRoleReseau, ROLE_LABELS } from '@/lib/roles';
 import { CAPACITES_DELEGABLES } from '@/lib/droits';
 import { Sidebar, type SideItem } from '@/components/Sidebar';
@@ -7,8 +7,7 @@ import { DemandeAutorisationFooter } from '@/components/DemandeAutorisationFoote
 
 // Espace cabinet : charge_clientele, responsable_cabinet, admin. Barre latérale.
 export default async function CabinetLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  if (!session) redirect('/login');
+  const session = await requireSession();
   if (!estRoleCabinet(session.role)) {
     redirect(estRoleReseau(session.role) ? '/direction/flux' : '/login');
   }
