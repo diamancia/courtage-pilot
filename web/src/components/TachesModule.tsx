@@ -4,6 +4,7 @@ import type { Session } from '@/lib/session';
 import { ROLE_LABELS, rolesSubordonnes, can, type Role } from '@/lib/roles';
 import { genererTachesAuto, type Signal } from '@/lib/signaux';
 import { ACTIONS_CORRECTIVES } from '@/lib/actions-correctives';
+import { cabinetsMemeVille } from '@/lib/hierarchie';
 import { creerTache, demarrerTache, cloturerTache, annulerTache } from '@/app/taches/actions';
 
 // Module Tâches & chaîne de rapports (partagé espace cabinet / réseau).
@@ -98,14 +99,18 @@ export async function TachesModule({
 
   // Personnes que je supervise (pour affecter + chaîne de rapports).
   const rolesCibles = rolesSubordonnes(session.role);
+  // Le responsable cabinet ne supervise que les cabinets de SA VILLE.
+  const villeCabs =
+    session.role === 'responsable_cabinet' && session.cabinetId
+      ? await cabinetsMemeVille(session.tenantId, session.cabinetId)
+      : null;
   const equipe = nommee
     ? await prisma.user.findMany({
         where: {
           tenantId: session.tenantId,
           actif: true,
           role: { in: rolesCibles },
-          // Le responsable cabinet ne voit que SON cabinet.
-          ...(session.role === 'responsable_cabinet' ? { cabinetId: session.cabinetId ?? '—' } : {}),
+          ...(villeCabs ? { cabinetId: { in: villeCabs } } : {}),
         },
         orderBy: [{ role: 'desc' }, { nom: 'asc' }],
         select: { id: true, nom: true, email: true, role: true, cabinet: { select: { nom: true } } },

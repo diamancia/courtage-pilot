@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
 import { getSession, type Session } from '@/lib/session';
 import { estRoleReseau, rolesSubordonnes, type Role } from '@/lib/roles';
 import { ACTIONS_CORRECTIVES } from '@/lib/actions-correctives';
+import { cabinetsMemeVille } from '@/lib/hierarchie';
 
 // Actions du module Tâches (partagées espace cabinet / espace réseau).
 // Règles : on affecte le long de la chaîne de supervision (directeur/admin → tous) ;
@@ -41,9 +42,12 @@ export async function creerTache(formData: FormData) {
   // Contrôle hiérarchique : rôle de la cible dans les subordonnés autorisés.
   const autorises = rolesSubordonnes(s.role);
   if (!autorises.includes(cible!.role as Role)) redirect(`${back}?error=hierarchie`);
-  // Un responsable cabinet n'affecte qu'aux chargés de SON cabinet.
-  if (s.role === 'responsable_cabinet' && cible!.cabinetId !== s.cabinetId) {
-    redirect(`${back}?error=hierarchie`);
+  // Un responsable cabinet n'affecte qu'aux chargés des cabinets de SA VILLE.
+  if (s.role === 'responsable_cabinet') {
+    const villeCabs = s.cabinetId ? await cabinetsMemeVille(s.tenantId, s.cabinetId) : [];
+    if (!cible!.cabinetId || !villeCabs.includes(cible!.cabinetId)) {
+      redirect(`${back}?error=hierarchie`);
+    }
   }
 
   const categorieRaw = String(formData.get('categorie') ?? '');
@@ -100,9 +104,10 @@ export async function cloturerTache(formData: FormData) {
     .filter((a) => a in ACTIONS_CORRECTIVES);
   let suivi = 0;
   if (actions.length > 0 && t!.type === 'auto' && t!.cabinetId) {
+    const villeCabs = await cabinetsMemeVille(s.tenantId, t!.cabinetId);
     const executant =
       (await prisma.user.findFirst({
-        where: { tenantId: s.tenantId, actif: true, role: 'responsable_cabinet', cabinetId: t!.cabinetId },
+        where: { tenantId: s.tenantId, actif: true, role: 'responsable_cabinet', cabinetId: { in: villeCabs } },
       })) ??
       (await prisma.user.findFirst({
         where: { tenantId: s.tenantId, actif: true, role: 'charge_clientele', cabinetId: t!.cabinetId },

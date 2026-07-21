@@ -1,6 +1,7 @@
 import 'server-only';
 import { prisma } from '@/lib/prisma';
-import { ROLES, ROLE_NIVEAU, type Role } from '@/lib/roles';
+import { CHAINE_HIERARCHIQUE, type Role } from '@/lib/roles';
+import { cabinetsMemeVille } from '@/lib/hierarchie';
 
 // Helpers du module « Rapports d'activité » : rapport periodique qu'une personne
 // remplit et envoie a son superieur direct, qui lit et repond (fil facon mail).
@@ -23,55 +24,64 @@ export const STATUT_RAPPORT_BADGE: Record<string, { label: string; cls: string }
   archive: { label: 'Archivé', cls: 'neutral' },
 };
 
-/** Rôle du supérieur direct (niveau juste au-dessus ; le directeur remonte à l'admin). */
-function roleSuperieur(role: Role): Role | null {
-  const niveau = ROLE_NIVEAU[role];
-  const cible = ROLES.find((r) => ROLE_NIVEAU[r] === niveau + 1);
-  return cible ?? null;
+type UserBref = { id: string; nom: string | null; email: string; role: string };
+
+/** Premier utilisateur actif trouvé en testant une file de rôles dans l'ordre. */
+async function premierUser(tenantId: string, roles: Role[], exclureId: string): Promise<UserBref | null> {
+  for (const r of roles) {
+    const u = await prisma.user.findFirst({
+      where: { tenantId, actif: true, role: r, id: { not: exclureId } },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, nom: true, email: true, role: true },
+    });
+    if (u) return u;
+  }
+  return null;
 }
 
 /**
- * Trouve le supérieur direct d'un auteur (compte nominatif).
- * - charge_clientele : d'abord le responsable de SON cabinet, sinon l'animateur.
- * - autres rôles : la personne du niveau juste au-dessus dans le réseau.
+ * Trouve le supérieur direct d'un auteur (compte nominatif), selon la chaîne hiérarchique.
+ * - charge_clientele : le responsable de cabinet de SA VILLE en priorité ; sinon on remonte
+ *   au responsable réseau.
+ * - animateur_commercial (fonctionnel, hors chaîne) : remonte au responsable réseau.
+ * - autres rôles : le premier supérieur trouvé en montant la chaîne (saute les niveaux vides).
  */
 export async function superieurDirect(auteur: {
   tenantId: string;
   role: string;
   cabinetId: string | null;
   id: string;
-}): Promise<{ id: string; nom: string | null; email: string; role: string } | null> {
+}): Promise<UserBref | null> {
   const role = auteur.role as Role;
 
-  // Cas chargé de clientèle : privilégier le responsable de son cabinet.
-  if (role === 'charge_clientele' && auteur.cabinetId) {
-    const respCab = await prisma.user.findFirst({
-      where: {
-        tenantId: auteur.tenantId,
-        actif: true,
-        role: 'responsable_cabinet',
-        cabinetId: auteur.cabinetId,
-        id: { not: auteur.id },
-      },
-      select: { id: true, nom: true, email: true, role: true },
-    });
-    if (respCab) return respCab;
+  // Chargé de clientèle : responsable de cabinet de sa ville, sinon on remonte au réseau.
+  if (role === 'charge_clientele') {
+    if (auteur.cabinetId) {
+      const villeCabs = await cabinetsMemeVille(auteur.tenantId, auteur.cabinetId);
+      const respCab = await prisma.user.findFirst({
+        where: {
+          tenantId: auteur.tenantId,
+          actif: true,
+          role: 'responsable_cabinet',
+          cabinetId: { in: villeCabs },
+          id: { not: auteur.id },
+        },
+        select: { id: true, nom: true, email: true, role: true },
+      });
+      if (respCab) return respCab;
+    }
+    return premierUser(auteur.tenantId, ['responsable_reseau', 'directeur_commercial', 'admin'], auteur.id);
   }
 
-  // Sinon : remonter niveau par niveau jusqu'à trouver quelqu'un.
-  let courant: Role | null = role;
-  while (courant) {
-    const sup = roleSuperieur(courant);
-    if (!sup) return null;
-    const u = await prisma.user.findFirst({
-      where: { tenantId: auteur.tenantId, actif: true, role: sup, id: { not: auteur.id } },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, nom: true, email: true, role: true },
-    });
-    if (u) return u;
-    courant = sup; // personne à ce niveau : on monte encore
+  // Animateur commercial : rôle fonctionnel hors chaîne → remonte au responsable réseau.
+  if (role === 'animateur_commercial') {
+    return premierUser(auteur.tenantId, ['responsable_reseau', 'directeur_commercial', 'admin'], auteur.id);
   }
-  return null;
+
+  // Autres rôles : tous les supérieurs de la chaîne, dans l'ordre.
+  const i = CHAINE_HIERARCHIQUE.indexOf(role);
+  if (i === -1) return null;
+  return premierUser(auteur.tenantId, CHAINE_HIERARCHIQUE.slice(i + 1), auteur.id);
 }
 
 /** Période courante selon le type (hebdo = semaine en cours, mensuel = mois en cours). */

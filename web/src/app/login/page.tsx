@@ -10,9 +10,9 @@ export const dynamic = 'force-dynamic';
 // Ce que fait chaque rôle réseau, en une ligne (aide au choix).
 const ROLE_RESUME: Record<Role, string> = {
   charge_clientele: 'Injecte des demandes, gère ses leads et ses commissions',
-  responsable_cabinet: 'Pilote son cabinet et supervise ses chargés de clientèle',
-  animateur_commercial: 'Suit tout le réseau et les tableaux de bord',
-  responsable_reseau: 'Valide et envoie, gère le répertoire',
+  responsable_cabinet: 'Pilote les cabinets de sa ville et supervise leurs chargés de clientèle',
+  animateur_commercial: 'Superviseur fonctionnel : booste les chiffres et remonte le terrain (hors hiérarchie)',
+  responsable_reseau: 'Supervise les responsables de cabinet ; valide et envoie',
   directeur_commercial: 'Voit tout, délègue les droits et valide les remontées',
   admin: 'Accès total : comptes, habilitations, technique',
 };
