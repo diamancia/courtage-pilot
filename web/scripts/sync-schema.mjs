@@ -11,8 +11,13 @@ const destDir = resolve(here, '../prisma');
 const dest = resolve(destDir, 'schema.prisma');
 
 if (!existsSync(src)) {
-  console.error(`[sync-schema] schéma racine introuvable : ${src}`);
-  console.error('[sync-schema] (sur Vercel, régler Root Directory = racine du repo, cf CONTEXT.md)');
+  // Source racine indisponible (typiquement Vercel avec Root Directory = web, où
+  // ../prisma est hors périmètre). On se rabat sur la copie committée dans web/prisma.
+  if (existsSync(dest)) {
+    console.warn(`[sync-schema] schéma racine absent (${src}) — on garde la copie committée : ${dest}`);
+    process.exit(0);
+  }
+  console.error(`[sync-schema] schéma introuvable (ni ${src} ni ${dest}).`);
   process.exit(1);
 }
 

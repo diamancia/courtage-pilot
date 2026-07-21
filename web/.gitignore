@@ -8,8 +8,9 @@ dist
 .env
 .env*.local
 
-# schéma Prisma : copie générée depuis ../prisma/schema.prisma (source de vérité)
-prisma/schema.prisma
+# schéma Prisma : copie synchronisée depuis ../prisma/schema.prisma (source de vérité).
+# On la COMMITTE quand même : filet de sécurité pour Vercel (Root Directory = web,
+# où ../prisma peut être hors périmètre). En local, sync-schema.mjs la régénère.
 
 # divers
 *.log

@@ -1,0 +1,745 @@
+// courtage-pilot — schema Prisma multi-tenant
+// Toute table metier porte tenant_id, non-null, index compose systematique.
+//
+// Hierarchie (decision 2026-07-02) :
+//   Direction (= tenant, modele Client) supervise des Cabinets
+//     -> Cabinet a des Equipes (pilotees par un responsable)
+//        -> Equipe a des Agents (User)
+//   Objectifs affectables a chaque niveau, KPI de la prospection a la fidelisation.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =========================================================================
+// TENANT & ORGANISATION
+// =========================================================================
+
+/// Tenant racine = la Direction qui achete/utilise le SaaS et supervise les cabinets.
+model Client {
+  id               String   @id @default(uuid())
+  codeUnique       String   @unique
+  raisonSociale    String
+  plan             String   @default("pilote")
+  quotaEmailsMois  Int      @default(1000)
+  statut           String   @default("actif")
+  createdAt        DateTime @default(now())
+
+  users               User[]
+  cabinets            Cabinet[]
+  equipes             Equipe[]
+  emailsTraites       EmailTraite[]
+  affaires            Affaire[]
+  kpiSnapshots        KpiSnapshot[]
+  actionsCommerciales ActionCommerciale[]
+  leads               Lead[]
+  relances            Relance[]
+  rdvs                Rdv[]
+  conversions         Conversion[]
+  departements        Departement[]
+  destinataires       Destinataire[]
+  routingRules        RoutingRule[]
+  gestesCommerciaux   GesteCommercial[]
+  objectifs           Objectif[]
+  activityLogs        ActivityLog[]
+  reponsesAuto        ReponseAuto[]
+  compagnies          Compagnie[]
+  contactsCompagnie   ContactCompagnie[]
+  derogations         Derogation[]
+  optionsListe        OptionListe[]
+  delegations         Delegation[]
+  demandesAutorisation DemandeAutorisation[]
+  taches              Tache[]
+  rapports            Rapport[]
+  rapportMessages     RapportMessage[]
+  reglageVenteCroisee ReglageVenteCroisee?
+  ventesCroisees      VenteCroisee[]
+}
+
+model User {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  email               String
+  nom                 String?  // nom affiche de la personne (compte nominatif)
+  actif               Boolean  @default(true)
+  partApporteur       Float?   // part de commission d'apport fixee par le directeur (0.5 = 50%). Null = defaut config.
+  // Roles : charge_clientele | responsable_cabinet | animateur_commercial | responsable_reseau | directeur_commercial | admin
+  role                String   @default("charge_clientele")
+  // Perimetre de visibilite (derogation) : cabinetId autorises pour un role reseau.
+  // Vide = TOUS les cabinets (defaut). Non-vide = restreint a cette liste.
+  perimetreCabinets   String[] @default([])
+  cabinetId           String?
+  equipeId            String?
+  googleOauthTokenRef String?
+  createdAt           DateTime @default(now())
+
+  tenant           Client    @relation(fields: [tenantId], references: [id])
+  cabinet          Cabinet?  @relation(fields: [cabinetId], references: [id])
+  equipe           Equipe?   @relation("EquipeMembres", fields: [equipeId], references: [id])
+  equipesPilotees  Equipe[]  @relation("EquipeResponsable")
+  leadsPossedes    Lead[]
+  activityLogs     ActivityLog[]
+  delegations      Delegation[]
+  demandes         DemandeAutorisation[]
+  affairesApportees Affaire[] @relation("AffaireApporteur")
+  tachesRecues     Tache[]   @relation("TacheAssigneA")
+  tachesAffectees  Tache[]   @relation("TacheCreePar")
+  rapportsEcrits   Rapport[] @relation("RapportAuteur")
+  rapportsRecus    Rapport[] @relation("RapportDestinataire")
+  rapportMessages  RapportMessage[] @relation("MessageAuteur")
+  ventesCroisees   VenteCroisee[] @relation("VenteCroiseeCreePar")
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+  @@index([tenantId, cabinetId])
+}
+
+model Cabinet {
+  id               String   @id @default(uuid())
+  tenantId         String
+  code             String
+  nom              String
+  type             String   // "agent" | "courtier" | "demarcheur"
+  ville            String?
+  email            String?
+  telephone        String?
+  segment          String?  // lien vers modele animation commerciale
+  branchesActives  String[] @default([])
+
+  tenant              Client              @relation(fields: [tenantId], references: [id])
+  equipes             Equipe[]
+  users               User[]
+  emailsTraites       EmailTraite[]
+  affaires            Affaire[]
+  kpiSnapshots        KpiSnapshot[]
+  actionsCommerciales ActionCommerciale[]
+  leads               Lead[]
+  gestesCommerciaux   GesteCommercial[]
+  derogation          Derogation?
+  taches              Tache[]
+  rapports            Rapport[]
+  ventesCroisees      VenteCroisee[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+/// Derogation d'envoi : un cabinet autorise a envoyer sans validation Direction,
+/// SAUF les dossiers critiques (qui restent soumis a validation). Accordee par l'admin.
+model Derogation {
+  id         String   @id @default(uuid())
+  tenantId   String
+  cabinetId  String   @unique
+  actif      Boolean  @default(true)
+  accordePar String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant  Client  @relation(fields: [tenantId], references: [id])
+  cabinet Cabinet @relation(fields: [cabinetId], references: [id])
+}
+
+/// Tache de supervision (module To-Do) : affectee le long de la chaine
+/// directeur > responsable reseau > animateur > responsable cabinet > charge de clientele
+/// (directeur/admin peuvent affecter a n'importe qui). Cloturee par l'assigne,
+/// avec compte-rendu (grandes lignes de l'entretien + suites a donner).
+model Tache {
+  id           String    @id @default(uuid())
+  tenantId     String
+  titre        String
+  description  String?   // objet / contenu detaille
+  type         String    @default("manuelle") // manuelle | auto (generee par un signal chiffre)
+  origine      String?   // pour les taches auto : le signal declencheur (ex "Baisse CA -18% vs N-1")
+  categorie    String?   // entretien | relance | visite | campagne | reunion | autre
+  priorite     String    @default("normale") // normale | haute
+  statut       String    @default("a_faire") // a_faire | en_cours | cloturee | annulee
+  echeance     DateTime? // date limite / date d'entretien
+  lieu         String?   // lieu de reunion (etape 3 : planification)
+  creeParId    String?   // null si generee automatiquement
+  assigneAId   String
+  cabinetId    String?   // cabinet concerne (optionnel)
+  compteRendu  String?   // rempli a la cloture (grandes lignes + taches a suivre)
+  clotureeLe   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant   Client   @relation(fields: [tenantId], references: [id])
+  creePar  User?    @relation("TacheCreePar", fields: [creeParId], references: [id])
+  assigneA User     @relation("TacheAssigneA", fields: [assigneAId], references: [id])
+  cabinet  Cabinet? @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, assigneAId, statut])
+  @@index([tenantId, creeParId])
+  @@index([tenantId, cabinetId])
+
+  @@index([tenantId])
+}
+
+/// Equipe rattachee a un cabinet, pilotee par un responsable (User).
+model Equipe {
+  id             String   @id @default(uuid())
+  tenantId       String
+  cabinetId      String
+  nom            String
+  responsableId  String?
+  createdAt      DateTime @default(now())
+
+  tenant       Client  @relation(fields: [tenantId], references: [id])
+  cabinet      Cabinet @relation(fields: [cabinetId], references: [id])
+  responsable  User?   @relation("EquipeResponsable", fields: [responsableId], references: [id])
+  membres      User[]  @relation("EquipeMembres")
+  leads        Lead[]
+
+  @@unique([tenantId, cabinetId, nom])
+  @@index([tenantId, cabinetId])
+}
+
+// =========================================================================
+// MAILS : qualification, routage, reponse auto
+// =========================================================================
+
+model EmailTraite {
+  id              String   @id @default(uuid())
+  tenantId        String
+  gmailMessageId  String
+  cabinetId       String?
+  typeClassifie   String   // 7 types + non_identifie
+  confiance       Float?
+  statut          String   @default("traite") // traite | pending_review
+  // Origine d'ENVOI du flux (qui l'a envoye) : compagnie | interne | client.
+  // Cle du futur routage auto depuis Gmail (par domaine expediteur).
+  origineFlux     String?
+  // Statut de la DEMANDE (cycle de vie du dossier) :
+  // nouveau | en_cours | pieces_a_ajouter | finalise.
+  statutDemande   String   @default("nouveau")
+  // Reference dossier (n° attestation/sinistre) pour regrouper les echanges d'une meme demande.
+  referenceDossier String?
+  dataExtraite    Json?
+  emailEnvoyeLe   DateTime?
+  createdAt       DateTime @default(now())
+
+  tenant          Client       @relation(fields: [tenantId], references: [id])
+  cabinet         Cabinet?     @relation(fields: [cabinetId], references: [id])
+  reponsesAuto    ReponseAuto[]
+
+  @@unique([tenantId, gmailMessageId])
+  @@index([tenantId, createdAt])
+  @@index([tenantId, statut])
+}
+
+model Affaire {
+  id              String   @id @default(uuid())
+  tenantId        String
+  cabinetId       String
+  type            String   // reclamation | sinistre | souscription | apport
+  sousType        String?  // produit : auto_mono | flotte_auto | at | mrp | mrh | maladie ...
+  origine         String?  // pour reclamation : "client" | "reseau"
+  responsableId   String?
+  apporteurId     String?  // User qui a apporte l'affaire (pour la commission d'apport)
+  prime           Float?   // prime nette de l'affaire (base de calcul de la commission)
+  campagne        String?  // option OptionListe 'campagne' : challenge_auto | risques_divers ...
+  statut          String   @default("ouvert")
+  emailEnvoyeLe   DateTime?
+  createdAt       DateTime @default(now())
+
+  tenant          Client   @relation(fields: [tenantId], references: [id])
+  cabinet         Cabinet  @relation(fields: [cabinetId], references: [id])
+  apporteur       User?    @relation("AffaireApporteur", fields: [apporteurId], references: [id])
+
+  @@index([tenantId, statut])
+  @@index([tenantId, cabinetId])
+  @@index([tenantId, apporteurId])
+}
+
+/// Reponse generee par l'IA a un mail entrant. Validation humaine avant envoi.
+model ReponseAuto {
+  id                String   @id @default(uuid())
+  tenantId          String
+  emailTraiteId     String
+  objet             String?
+  destinataireNom   String?
+  destinataireEmail String?
+  contenu           String
+  // brouillon | valide | envoye | rejete
+  statut            String   @default("brouillon")
+  validePar         String?
+  envoyeLe          DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant       Client      @relation(fields: [tenantId], references: [id])
+  emailTraite  EmailTraite @relation(fields: [emailTraiteId], references: [id])
+
+  @@index([tenantId, statut])
+  @@index([tenantId, emailTraiteId])
+}
+
+// =========================================================================
+// ROUTAGE PAR RISQUE (editable en DB, remplace routing_matrix.json)
+// =========================================================================
+
+/// Departement destinataire (ex: SINISTRES AUTO). Editable sans redeploiement.
+model Departement {
+  id         String   @id @default(uuid())
+  tenantId   String
+  code       String
+  nom        String
+  actif      Boolean  @default(true)
+
+  tenant         Client         @relation(fields: [tenantId], references: [id])
+  destinataires  Destinataire[]
+  routingRules   RoutingRule[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+/// Personne nommee rattachee a un departement (les noms changent -> DB, pas hardcode).
+model Destinataire {
+  id             String   @id @default(uuid())
+  tenantId       String
+  departementId  String
+  nom            String
+  email          String
+  actif          Boolean  @default(true)
+
+  tenant       Client      @relation(fields: [tenantId], references: [id])
+  departement  Departement @relation(fields: [departementId], references: [id])
+
+  @@index([tenantId, departementId])
+}
+
+/// Regle de routage (type, sous_type) -> departement + SLA. Remplace le fichier JSON.
+model RoutingRule {
+  id               String   @id @default(uuid())
+  tenantId         String
+  type             String   // 7 types metier
+  sousType         String   @default("defaut")
+  departementId    String
+  delaiCibleJours  Int?
+  actif            Boolean  @default(true)
+
+  tenant       Client      @relation(fields: [tenantId], references: [id])
+  departement  Departement @relation(fields: [departementId], references: [id])
+
+  @@unique([tenantId, type, sousType])
+  @@index([tenantId, type])
+}
+
+// =========================================================================
+// REPERTOIRE PAR COMPAGNIE (destinataires externes : AXA, RMA, Sanlam...)
+// =========================================================================
+
+/// Compagnie d'assurance partenaire (l'affaire peut etre routee vers un contact
+/// externe de cette compagnie plutot qu'un service interne).
+model Compagnie {
+  id        String   @id @default(uuid())
+  tenantId  String
+  code      String
+  nom       String
+  actif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  tenant   Client             @relation(fields: [tenantId], references: [id])
+  contacts ContactCompagnie[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId])
+}
+
+/// Contact nomme au sein d'une compagnie, pour un service donne.
+/// serviceCode = code de Departement (cle de service partagee avec le routage interne),
+/// ce qui permet de resoudre (compagnie, service) -> la bonne personne.
+model ContactCompagnie {
+  id          String   @id @default(uuid())
+  tenantId    String
+  compagnieId String
+  serviceCode String
+  serviceNom  String?
+  nom         String
+  email       String
+  telephone   String?
+  fonction    String?
+  actif       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  tenant    Client    @relation(fields: [tenantId], references: [id])
+  compagnie Compagnie @relation(fields: [compagnieId], references: [id])
+
+  @@index([tenantId, compagnieId])
+  @@index([tenantId, compagnieId, serviceCode])
+}
+
+// =========================================================================
+// GESTES COMMERCIAUX (moteur caps.json + validation hierarchique)
+// =========================================================================
+
+/// Geste commercial demande, avec tracabilite et validation si depassement de plafond.
+model GesteCommercial {
+  id                String   @id @default(uuid())
+  tenantId          String
+  cabinetId         String
+  emailTraiteId     String?
+  clientNom         String?
+  branche           String?  // auto | mrp | rc_entreprise ...
+  classementK       String?  // K1 | K2 | K3
+  montantDemande    Float?
+  plafondApplique   Float?
+  // auto_valide | en_attente_validation | valide | refuse
+  statut            String   @default("en_attente_validation")
+  validePar         String?
+  motifDecision     String?
+  createdAt         DateTime @default(now())
+
+  tenant   Client  @relation(fields: [tenantId], references: [id])
+  cabinet  Cabinet @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, statut])
+  @@index([tenantId, cabinetId])
+}
+
+// =========================================================================
+// OBJECTIFS & KPI
+// =========================================================================
+
+/// Objectif affectable a un niveau (cabinet | equipe | user), par branche et periode.
+model Objectif {
+  id           String   @id @default(uuid())
+  tenantId     String
+  scope        String   // "cabinet" | "equipe" | "user"
+  scopeId      String   // id du cabinet/equipe/user vise
+  branche      String?  // auto | dommage | personne ...
+  periode      String   // "2026" ou "2026-07" ou "2026-W27"
+  // "devis" | "affaires_nouvelles" | "ca" | ...
+  typeMesure   String
+  cible        Float
+  createdAt    DateTime @default(now())
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, scope, scopeId])
+  @@index([tenantId, periode])
+}
+
+model KpiSnapshot {
+  id              String   @id @default(uuid())
+  tenantId        String
+  cabinetId       String
+  periode         String   // "2026-07"
+  branche         String?
+  caRealise       Float?
+  caObjectif      Float?
+  trop            Float?
+  scoreDynamisme  Float?
+  createdAt       DateTime @default(now())
+
+  tenant          Client   @relation(fields: [tenantId], references: [id])
+  cabinet         Cabinet  @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, cabinetId, periode])
+}
+
+// =========================================================================
+// MINI-CRM / PIPELINE PROSPECTION
+// =========================================================================
+
+/// Lead / opportunite saisi dans l'appli, suivi de la prospection a la fidelisation.
+/// Chaque donnee est exploitable pour les graphes (funnel, conversion par produit,
+/// relances en retard, taux RDV->signe).
+model Lead {
+  id                  String   @id @default(uuid())
+  tenantId            String
+  cabinetId           String?
+  equipeId            String?
+  ownerId             String?
+  nom                 String
+  contact             String?
+  telephone           String?
+  produitVise         String?
+  montantPotentiel    Float?
+  source              String?  // synergie_leads | saisie_manuelle | import ...
+  // nouveau | existant (client deja au portefeuille -> cross-sell)
+  typeClient          String   @default("nouveau")
+  clientExistantRef   String?  // reference du client existant si typeClient=existant
+  // dans_le_pipe | en_negociation | realise | perdu
+  statut              String   @default("dans_le_pipe")
+  motifPerte          String?
+  dateProchaineRelance DateTime?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  tenant       Client       @relation(fields: [tenantId], references: [id])
+  cabinet      Cabinet?     @relation(fields: [cabinetId], references: [id])
+  equipe       Equipe?      @relation(fields: [equipeId], references: [id])
+  owner        User?        @relation(fields: [ownerId], references: [id])
+  relances     Relance[]
+  rdvs         Rdv[]
+  conversions  Conversion[]
+
+  @@index([tenantId, statut])
+  @@index([tenantId, cabinetId])
+  @@index([tenantId, dateProchaineRelance])
+}
+
+/// Relance effectuee sur un lead (historique pour graphes d'effort commercial).
+model Relance {
+  id         String   @id @default(uuid())
+  tenantId   String
+  leadId     String
+  date       DateTime @default(now())
+  canal      String?  // appel | email | visite | whatsapp ...
+  resultat   String?  // rappeler | rdv_pris | sans_suite ...
+  note       String?
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+  lead    Lead   @relation(fields: [leadId], references: [id])
+
+  @@index([tenantId, leadId])
+  @@index([tenantId, date])
+}
+
+/// Rendez-vous lie a un lead (concretisation RDV -> conversion).
+model Rdv {
+  id           String   @id @default(uuid())
+  tenantId     String
+  leadId       String
+  datePrevue   DateTime
+  // planifie | realise | annule | reporte
+  statut       String   @default("planifie")
+  compteRendu  String?
+  createdAt    DateTime @default(now())
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+  lead    Lead   @relation(fields: [leadId], references: [id])
+
+  @@index([tenantId, leadId])
+  @@index([tenantId, statut])
+}
+
+/// Conversion d'un lead en affaire signee, par produit. Un lead peut convertir
+/// plusieurs produits (nouveau client multi-produits, ou cross-sell client existant).
+model Conversion {
+  id            String   @id @default(uuid())
+  tenantId      String
+  leadId        String
+  produit       String   // code produit (cf config/produits.json)
+  // nouveau_client | cross_sell
+  typeVente     String
+  montantPrime  Float?
+  dateSignature DateTime?
+  createdAt     DateTime @default(now())
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+  lead    Lead   @relation(fields: [leadId], references: [id])
+
+  @@index([tenantId, leadId])
+  @@index([tenantId, produit])
+}
+
+// =========================================================================
+// SUIVI D'ACTIVITE & CAMPAGNES
+// =========================================================================
+
+/// Journal d'activite par collaborateur (supervision d'equipes).
+model ActivityLog {
+  id         String   @id @default(uuid())
+  tenantId   String
+  userId     String
+  action     String   // "lead.create" | "geste.valide" | "reponse.envoyee" ...
+  entity     String?  // "lead" | "geste_commercial" | "email" ...
+  entityId   String?
+  createdAt  DateTime @default(now())
+
+  tenant  Client @relation(fields: [tenantId], references: [id])
+  user    User   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, userId, createdAt])
+}
+
+model ActionCommerciale {
+  id              String   @id @default(uuid())
+  tenantId        String
+  cabinetId       String
+  typeAction      String   // co-visite | flyers | seminaire | activation_terrain ...
+  coutUnitaire    Float?
+  coutReel        Float?
+  statut          String   @default("planifie")
+  dateAction      DateTime?
+  rdvGeneres      Int?
+  rdvRealises     Int?
+  createdAt       DateTime @default(now())
+
+  tenant          Client   @relation(fields: [tenantId], references: [id])
+  cabinet         Cabinet  @relation(fields: [cabinetId], references: [id])
+
+  @@index([tenantId, cabinetId])
+}
+
+// =========================================================================
+// LISTES DE VALEURS CONFIGURABLES (dropdowns editables par l'utilisateur)
+// =========================================================================
+
+/// Option d'une liste deroulante editable (ex: liste="source_lead").
+/// Table generique : n'importe quel "bouton"/champ a choix peut piocher ici.
+/// Enrichie via l'app (capacite gererListes ou delegation validee par l'admin).
+model OptionListe {
+  id        String   @id @default(uuid())
+  tenantId  String
+  liste     String   // cle de la liste, ex: "source_lead"
+  valeur    String   // code stocke en base, ex: "recommandation_client"
+  label     String   // libelle affiche, ex: "Recommandation client"
+  ordre     Int      @default(0)
+  actif     Boolean  @default(true)
+  creePar   String?  // trace libre (role ou nom) de qui a ajoute l'option
+  createdAt DateTime @default(now())
+
+  tenant Client @relation(fields: [tenantId], references: [id])
+
+  @@unique([tenantId, liste, valeur])
+  @@index([tenantId, liste, actif])
+}
+
+// =========================================================================
+// DROITS DELEGUES & DEMANDES D'AUTORISATION
+// =========================================================================
+
+/// Droit (capacite) accorde a une personne precise, en plus de ceux de son role.
+/// Ex: donner 'gererListes' a un collaborateur. Accorde par l'admin (direct ou via
+/// approbation d'une DemandeAutorisation).
+model Delegation {
+  id         String   @id @default(uuid())
+  tenantId   String
+  userId     String
+  capability String   // ex: 'gererListes'
+  actif      Boolean  @default(true)
+  accordePar String?  // nom/role de qui a accorde
+  createdAt  DateTime @default(now())
+
+  tenant Client @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([tenantId, userId, capability])
+  @@index([tenantId, userId, actif])
+}
+
+/// Demande d'autorisation faite par une personne, qui remonte a l'admin pour
+/// approbation ou refus. Approuvee -> cree/active une Delegation.
+model DemandeAutorisation {
+  id           String   @id @default(uuid())
+  tenantId     String
+  userId       String
+  demandeurNom String
+  capability   String
+  message      String?
+  statut       String   @default("en_attente") // en_attente | approuve | refuse
+  decidePar    String?
+  decideLe     DateTime?
+  createdAt    DateTime @default(now())
+
+  tenant Client @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId, statut])
+  @@index([tenantId, userId])
+}
+
+// Rapport periodique remonte le long de la chaine de supervision.
+// L'auteur remplit des cases (chiffres auto-figes + difficultes, actions, besoins, moral),
+// l'envoie a son superieur direct qui lit et repond (fil de discussion facon mail).
+model Rapport {
+  id             String   @id @default(uuid())
+  tenantId       String
+  auteurId       String
+  destinataireId String   // superieur direct au moment de l'envoi
+  cabinetId      String?
+  type           String   @default("mensuel") // hebdo | mensuel
+  periodeLabel   String   // ex "Semaine 29 - 2026" ou "Juillet 2026"
+  periodeDebut   DateTime
+  periodeFin     DateTime
+  statut         String   @default("envoye") // envoye | lu | repondu | archive
+  // Chiffres figes au moment de l'envoi (snapshot, ne bougent plus)
+  caRealise      Float    @default(0)
+  nbAffaires     Int      @default(0)
+  nbLeads        Int      @default(0)
+  // Contenu rempli par l'auteur
+  difficultes    String?
+  actions        String[] @default([]) // codes actions correctives cochees
+  actionsTexte   String?
+  besoins        String?
+  moral          String?  // bien | moyen | difficile
+  envoyeLe       DateTime @default(now())
+  luLe           DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant       Client           @relation(fields: [tenantId], references: [id])
+  auteur       User             @relation("RapportAuteur", fields: [auteurId], references: [id])
+  destinataire User             @relation("RapportDestinataire", fields: [destinataireId], references: [id])
+  cabinet      Cabinet?         @relation(fields: [cabinetId], references: [id])
+  messages     RapportMessage[]
+
+  @@index([tenantId, destinataireId, statut])
+  @@index([tenantId, auteurId])
+  @@index([tenantId])
+}
+
+// Un message dans le fil de discussion d'un rapport (reponse du superieur ou de l'auteur).
+model RapportMessage {
+  id        String   @id @default(uuid())
+  tenantId  String
+  rapportId String
+  auteurId  String
+  corps     String
+  createdAt DateTime @default(now())
+
+  tenant  Client  @relation(fields: [tenantId], references: [id])
+  rapport Rapport @relation(fields: [rapportId], references: [id], onDelete: Cascade)
+  auteur  User    @relation("MessageAuteur", fields: [auteurId], references: [id])
+
+  @@index([tenantId, rapportId])
+  @@index([tenantId])
+}
+
+// Reglage des ventes croisees (cross-sell), un par tenant, fixe par l'administrateur.
+// seuilPrime = prime cumulee minimale d'un client pour devenir eligible ;
+// produits = codes des produits complementaires proposables au charge de clientele.
+model ReglageVenteCroisee {
+  id         String   @id @default(uuid())
+  tenantId   String   @unique
+  seuilPrime Float    @default(6000)
+  produits   String[] @default([])
+  actif      Boolean  @default(true)
+  updatedAt  DateTime @updatedAt
+
+  tenant Client @relation(fields: [tenantId], references: [id])
+}
+
+// Opportunite de vente croisee ouverte par le charge de clientele pour un client
+// eligible, enrichie d'un commentaire, et remontee au responsable de cabinet.
+model VenteCroisee {
+  id             String   @id @default(uuid())
+  tenantId       String
+  cabinetId      String
+  clientNom      String
+  clientRef      String?  // leadId de reference du client
+  produitPropose String   // code produit complementaire propose
+  produitsActuels String[] @default([]) // produits deja detenus (contexte)
+  primeClient    Float    @default(0)   // prime cumulee du client au moment de la creation (snapshot)
+  statut         String   @default("proposee") // proposee | en_cours | concretisee | abandonnee
+  commentaire    String?  // enrichissement du charge de clientele
+  creeParId      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenant  Client  @relation(fields: [tenantId], references: [id])
+  cabinet Cabinet @relation(fields: [cabinetId], references: [id])
+  creePar User    @relation("VenteCroiseeCreePar", fields: [creeParId], references: [id])
+
+  @@index([tenantId, cabinetId, statut])
+  @@index([tenantId])
+}
